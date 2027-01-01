@@ -19,7 +19,7 @@ class ZocoScreenshotUI(QWidget):
         self.full_pix = QApplication.primaryScreen().grabWindow(0)
 
         self.setWindowTitle("Zoco Screenshot")
-        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
+        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.BypassWindowManagerHint)
         self.setGeometry(QApplication.primaryScreen().geometry())
         self.setCursor(Qt.CursorShape.CrossCursor)
 
