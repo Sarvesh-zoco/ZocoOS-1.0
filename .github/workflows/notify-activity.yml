@@ -1,0 +1,29 @@
+name: Repository Activity Alert
+
+on:
+  fork:
+  watch:
+    types: [started]
+
+permissions:
+  issues: write
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create GitHub Notification Issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "fork" ]; then
+            USER="${{ github.event.forkee.owner.login }}"
+            URL="${{ github.event.forkee.html_url }}"
+            TITLE="🍴 Fork Alert: @${USER} forked ZocoOS-1.0"
+            BODY="User **@${USER}** forked your repository at: ${URL}"
+          else
+            USER="${{ github.actor }}"
+            TITLE="⭐ Star Alert: @${USER} starred ZocoOS-1.0"
+            BODY="User **@${USER}** starred your repository!"
+          fi
+          gh issue create --repo "${{ github.repository }}" --title "$TITLE" --body "$BODY" --assignee "Sarvesh-zoco"
