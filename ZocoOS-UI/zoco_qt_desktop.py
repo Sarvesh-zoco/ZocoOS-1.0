@@ -28,6 +28,45 @@ CMD_MAP = {
     "open_settings": f"python3 {UI}/zoco_settings_qt.py",
 }
 
+
+def get_zoco_battery_str():
+    import glob
+    bats = sorted(glob.glob("/sys/class/power_supply/BAT*"))
+    acs = sorted(glob.glob("/sys/class/power_supply/AC*")) + sorted(glob.glob("/sys/class/power_supply/ADP*"))
+    ac_online = any(os.path.exists(f"{a}/online") and open(f"{a}/online").read().strip() == "1" for a in acs)
+    if not bats:
+        return "⚡ AC Power" if ac_online else "🔌 AC"
+    b = bats[0]
+    cap = open(f"{b}/capacity").read().strip() if os.path.exists(f"{b}/capacity") else "100"
+    st = open(f"{b}/status").read().strip() if os.path.exists(f"{b}/status") else ""
+    if st == "Charging" or (ac_online and st not in ("Discharging", "Full")):
+        return f"⚡ {cap}% Charging"
+    elif st == "Full" or ac_online:
+        return f"⚡ {cap}% Plugged In"
+    return f"🔋 {cap}%"
+
+
+def get_futuristic_bat_style():
+    import glob
+    bats = sorted(glob.glob("/sys/class/power_supply/BAT*"))
+    acs = sorted(glob.glob("/sys/class/power_supply/AC*")) + sorted(glob.glob("/sys/class/power_supply/ADP*"))
+    ac_on = any(os.path.exists(f"{a}/online") and open(f"{a}/online").read().strip() == "1" for a in acs)
+    if not bats:
+        return ("⚡ AC POWER", "background:#091e2c;color:#38bdf8;border:1px solid #38bdf8;border-radius:10px;padding:3px 10px;font-size:11px;font-weight:bold;")
+    b = bats[0]
+    cap_s = open(f"{b}/capacity").read().strip() if os.path.exists(f"{b}/capacity") else "100"
+    cap = int(cap_s) if cap_s.isdigit() else 100
+    st = open(f"{b}/status").read().strip() if os.path.exists(f"{b}/status") else ""
+    if st == "Charging" or (ac_on and st not in ("Discharging", "Full")):
+        return (f"⚡ {cap}% CHARGING", "background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #064e3b,stop:1 #0f766e);color:#6ee7b7;border:1px solid #10b981;border-radius:10px;padding:3px 11px;font-size:11px;font-weight:bold;")
+    if st == "Full" or ac_on:
+        return (f"⚡ {cap}% PLUGGED", "background:#0c1f33;color:#38bdf8;border:1px solid #38bdf8;border-radius:10px;padding:3px 10px;font-size:11px;font-weight:bold;")
+    if cap <= 15:
+        return (f"🪫 {cap}% LOW", "background:#2a1218;color:#fca5a5;border:1px solid #ef4444;border-radius:10px;padding:3px 10px;font-size:11px;font-weight:bold;")
+    if cap <= 30:
+        return (f"🔋 {cap}%", "background:#271c0c;color:#fcd34d;border:1px solid #f59e0b;border-radius:10px;padding:3px 10px;font-size:11px;font-weight:bold;")
+    return (f"🔋 {cap}%", "background:#0f172a;color:#38bdf8;border:1px solid rgba(56,189,248,0.55);border-radius:10px;padding:3px 10px;font-size:11px;font-weight:bold;")
+
 def get_icon(name):
     p = os.path.join(ICONS, f"{name}.png")
     if os.path.isfile(p): return QIcon(p)
@@ -98,8 +137,9 @@ class ZocoDesktop(QMainWindow):
         self.zen_b.clicked.connect(self.toggle_zen)
         self.clk = QPushButton(); self.clk.setStyleSheet("background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:12px;padding:2px 14px;font-weight:bold;font-size:12px;")
         self.clk.clicked.connect(lambda: (self.cal_pop.setVisible(not self.cal_pop.isVisible()), self.cal_pop.raise_()))
-        self.hud_lbl = QLabel("🔋 AC  •  Chennai"); self.hud_lbl.setStyleSheet("color:#94a3b8;font-size:11px;font-weight:bold;border:none;")
+        self.hud_lbl = QLabel(f"{get_zoco_battery_str()}  •  Chennai"); self.hud_lbl.setStyleSheet("color:#94a3b8;font-size:11px;font-weight:bold;border:none;")
         self.ram = QLabel(); self.ram.setStyleSheet("color:#9ca3af;font-size:11px;font-weight:bold;border:none;")
+        self.bat_pill = QLabel(); bt, bs = get_futuristic_bat_style(); self.bat_pill.setText(bt); self.bat_pill.setStyleSheet(bs)
         wg_b = QPushButton("🧩 Widgets"); wg_b.setStyleSheet("background:#1a1f2c;color:#34d399;border:1px solid #10b981;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:bold;"); wg_b.clicked.connect(lambda: (self.wg_pop.setVisible(not self.wg_pop.isVisible()), self.wg_pop.raise_()))
         cc_b = QPushButton("🎛 Control"); cc_b.setStyleSheet("background:#1a1f2c;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:bold;")
         cc_b.clicked.connect(lambda: (self.cc.setVisible(not self.cc.isVisible()), self.cc.raise_()))
@@ -119,7 +159,7 @@ class ZocoDesktop(QMainWindow):
         wifi_b.clicked.connect(lambda: subprocess.Popen(f"python3 {UI}/zoco_settings_qt.py Wi-Fi", shell=True))
         notif_b = QPushButton("🔔"); notif_b.setStyleSheet("background:#1a1f2c;color:#fbbf24;border:1px solid #f59e0b;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:bold;")
         notif_b.clicked.connect(lambda: subprocess.Popen(["notify-send", "ZocoOS Notification Center", "All system, Wi-Fi, Zoco Mail & Zoco Teams notifications are enabled."]))
-        bl.addWidget(self.ram); bl.addWidget(wifi_b); bl.addWidget(notif_b); bl.addWidget(wg_b); bl.addWidget(cc_b); bl.addWidget(pwr)
+        bl.addWidget(self.ram); bl.addWidget(self.bat_pill); bl.addWidget(wifi_b); bl.addWidget(notif_b); bl.addWidget(wg_b); bl.addWidget(cc_b); bl.addWidget(pwr)
 
         cfg_p = os.path.join(UI, "apps.json")
         self.apps = json.load(open(cfg_p)) if os.path.exists(cfg_p) else []
@@ -320,7 +360,7 @@ class ZocoDesktop(QMainWindow):
         pass
         bat = subprocess.getoutput("cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1") or "AC"
         usb_name = next((d for r in ("/media/sarvam", "/run/media/sarvam", "/media/user") if os.path.isdir(r) for d in os.listdir(r)), "")
-        self.hud_lbl.setText(f"💾 USB: {usb_name}  •  🔋 {bat}%" if usb_name else f"🔋 {bat}%   •   {self.wx}")
+        self.hud_lbl.setText(f"{get_zoco_battery_str()}  •  {self.wx}")
 
     def contextMenuEvent(self, e):
         m = QMenu(self); m.setStyleSheet("QMenu{background:#151923;color:white;border:1px solid #38bdf8;border-radius:8px;padding:4px;}")
