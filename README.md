@@ -15,3 +15,12 @@
 
 ### Author
 **Sarvesh Mahadevan** — Chennai, India
+
+
+---
+
+### Copyright & Licensing
+**Copyright © 2027 Sarvesh Mahadevan. All Rights Reserved.**  
+* **Personal & Educational Use (Free):** Anyone may download, install, and run this software free of charge for non-commercial personal or educational purposes.  
+* **Commercial Use (Paid License):** Businesses, companies, and commercial organizations must obtain a **paid commercial license** from **Sarvesh Mahadevan** before using this software.  
+* **Restrictions:** You may **not** fork, modify, redistribute, or sell this code or any derivative works.
