@@ -1,4 +1,4 @@
-PROTECTED_APPS = {"Zoco Word", "Zoco Excel", "Zoco PowerPoint", "Zoco Teams", "ZocoOS AI", "Zoco Settings"}
+PROTECTED_APPS = {"Zoco Word", "Zoco Excel", "Zoco PPT", "ZocoOS AI", "Zoco Settings"}
 import os, json, subprocess
 from PyQt6.QtWidgets import (QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
                              QLineEdit, QToolButton, QScrollArea, QWidget, QGridLayout, QMenu, QMessageBox)
@@ -9,8 +9,7 @@ from PyQt6.QtGui import QIcon
 CORE_ENTRIES = [
     {"name": "Zoco Word", "icon": "Zoco Word", "color": "#38bdf8", "cmd": "open_word", "gx": 1, "gy": 0},
     {"name": "Zoco Excel", "icon": "Zoco Excel", "color": "#34d399", "cmd": "open_excel", "gx": 1, "gy": 1},
-    {"name": "Zoco PowerPoint", "icon": "Zoco PowerPoint", "color": "#f97316", "cmd": "open_ppt", "gx": 1, "gy": 2},
-    {"name": "Zoco Teams", "icon": "Zoco Teams", "color": "#818cf8", "cmd": "open_teams", "gx": 2, "gy": 0},
+    {"name": "Zoco PPT", "icon": "Zoco PPT", "color": "#f97316", "cmd": "open_ppt", "gx": 1, "gy": 2},
     {"name": "ZocoOS AI", "icon": "ZocoOS AI", "color": "#c084fc", "cmd": "open_ai", "gx": 1, "gy": 3},
 ]
 

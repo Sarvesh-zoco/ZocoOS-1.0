@@ -1,0 +1,92 @@
+[
+  {
+    "name": "Terminal",
+    "icon": " >_ \nTerminal",
+    "color": "#38bdf8",
+    "cmd": "open_terminal",
+    "gx": 0,
+    "gy": 1
+  },
+  {
+    "name": "Files",
+    "icon": " [D]\nFiles",
+    "color": "#f59e0b",
+    "cmd": "open_files",
+    "gx": 0,
+    "gy": 0
+  },
+  {
+    "name": "Code Studio",
+    "icon": " { }\nCode Studio",
+    "color": "#c084fc",
+    "cmd": "open_editor",
+    "gx": 0,
+    "gy": 2
+  },
+  {
+    "name": "Task Mgr",
+    "icon": " |||\nTask Mgr",
+    "color": "#34d399",
+    "cmd": "open_task_mgr",
+    "gx": 3,
+    "gy": 0
+  },
+  {
+    "name": "Chrome",
+    "icon": " (O)\nChrome",
+    "color": "#60a5fa",
+    "cmd": "google-chrome",
+    "gx": 0,
+    "gy": 3
+  },
+  {
+    "name": "Zoco PPT",
+    "icon": "Zoco PowerPoint",
+    "color": "#f97316",
+    "cmd": "open_ppt",
+    "gx": 1,
+    "gy": 2
+  },
+  {
+    "name": "Zoco Word",
+    "icon": "Zoco Word",
+    "color": "#38bdf8",
+    "cmd": "open_word",
+    "gx": 1,
+    "gy": 0
+  },
+  {
+    "name": "Zoco Excel",
+    "icon": "Zoco Excel",
+    "color": "#34d399",
+    "cmd": "open_excel",
+    "gx": 1,
+    "gy": 1
+  },
+  {
+    "name": "ZocoOS AI",
+    "icon": "ZocoOS AI",
+    "color": "#c084fc",
+    "cmd": "open_ai",
+    "gx": 2,
+    "gy": 1
+  },
+  {
+    "name": "Zoco Settings",
+    "icon": "Zoco Settings",
+    "color": "#38bdf8",
+    "cmd": "open_settings",
+    "gx": 2,
+    "gy": 0
+  },
+  {
+    "name": "Zoco Photos",
+    "cmd": "python3 /home/sarvam/ZocoOS-UI/zoco_photos.py",
+    "icon": "/home/sarvam/ZocoOS-UI/icons/Zoco Photos.png"
+  },
+  {
+    "name": "Zoco Paint",
+    "cmd": "python3 /home/sarvam/ZocoOS-UI/zoco_paint.py",
+    "icon": "/home/sarvam/ZocoOS-UI/icons/Zoco Paint.png"
+  }
+]

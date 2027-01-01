@@ -158,8 +158,28 @@ class ZocoDesktop(QMainWindow):
         wifi_b = QPushButton("📶 Wi-Fi"); wifi_b.setStyleSheet("background:#1a1f2c;color:#34d399;border:1px solid #10b981;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:bold;")
         wifi_b.clicked.connect(lambda: subprocess.Popen(f"python3 {UI}/zoco_settings_qt.py Wi-Fi", shell=True))
         notif_b = QPushButton("🔔"); notif_b.setStyleSheet("background:#1a1f2c;color:#fbbf24;border:1px solid #f59e0b;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:bold;")
-        notif_b.clicked.connect(lambda: subprocess.Popen(["notify-send", "ZocoOS Notification Center", "All system, Wi-Fi, Zoco Mail & Zoco Teams notifications are enabled."]))
+        notif_b.clicked.connect(lambda: (self.notif_pop.setVisible(not self.notif_pop.isVisible()), self.notif_pop.raise_()))
         bl.addWidget(self.ram); bl.addWidget(self.bat_pill); bl.addWidget(wifi_b); bl.addWidget(notif_b); bl.addWidget(wg_b); bl.addWidget(cc_b); bl.addWidget(pwr)
+
+
+        # Interactive Notification Center & Settings Popover
+        self.notif_cfg_p = os.path.join(UI, "notif_settings.json")
+        self.notif_cfg = json.load(open(self.notif_cfg_p)) if os.path.exists(self.notif_cfg_p) else {"system": True, "wifi": True, "battery": True, "dnd": False}
+        self.notif_pop = QFrame(self.cv)
+        sw_n = QApplication.primaryScreen().geometry().width()
+        self.notif_pop.setGeometry(sw_n - 320, 38, 300, 260)
+        self.notif_pop.setStyleSheet("QFrame{background:rgba(15,23,42,0.96);border:1px solid #f59e0b;border-radius:16px;color:#f8fafc;}QCheckBox{color:#e2e8f0;font-size:12px;font-weight:bold;spacing:8px;border:none;background:transparent;}")
+        self.notif_pop.hide()
+        nl = QVBoxLayout(self.notif_pop); nl.setContentsMargins(14, 12, 14, 12); nl.setSpacing(8)
+        nhdr = QLabel("🔔 Notifications & Alerts"); nhdr.setStyleSheet("color:#fbbf24;font-weight:bold;font-size:13px;border:none;background:transparent;")
+        nl.addWidget(nhdr)
+        for key, label in (("system", "System & App Notifications"), ("wifi", "Wi-Fi & Network Alerts"), ("battery", "Battery & Charging Alerts"), ("dnd", "🌙 Do Not Disturb (Mute All)")):
+            cb = QCheckBox(label); cb.setChecked(bool(self.notif_cfg.get(key, True if key != "dnd" else False)))
+            cb.toggled.connect(lambda v, k=key: (self.notif_cfg.update({k: v}), json.dump(self.notif_cfg, open(self.notif_cfg_p, "w"), indent=2)))
+            nl.addWidget(cb)
+        ns_btn = QPushButton("⚙ Open Notification Settings"); ns_btn.setStyleSheet("background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:6px;font-weight:bold;font-size:11px;")
+        ns_btn.clicked.connect(lambda: (self.notif_pop.hide(), subprocess.Popen(["python3", f"{UI}/zoco_settings_qt.py"])))
+        nl.addWidget(ns_btn)
 
         cfg_p = os.path.join(UI, "apps.json")
         self.apps = json.load(open(cfg_p)) if os.path.exists(cfg_p) else []
