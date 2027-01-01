@@ -1,0 +1,14 @@
+#!/bin/bash
+mkdir -p "$HOME/.config/zoco-chrome-profile"
+if wmctrl -lx 2>/dev/null | grep -iq "google-chrome"; then
+    wmctrl -xa "google-chrome"
+else
+    nohup /opt/google/chrome/chrome \
+        --password-store=basic \
+        --no-first-run \
+        --no-default-browser-check \
+        --force-dark-mode \
+        --enable-features=WebUIDarkMode \
+        --user-data-dir="$HOME/.config/zoco-chrome-profile" \
+        "$@" >/dev/null 2>&1 &
+fi

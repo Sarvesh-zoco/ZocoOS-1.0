@@ -1,0 +1,343 @@
+from zoco_ctx_and_widgets import NetWeatherWidget, ClipVaultWidget, show_upgraded_desktop_menu
+from zoco_ios_library import IOSAppLibrary, ensure_protected_apps
+import sys, os, json, time, subprocess, threading, urllib.request
+os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
+from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QFrame, QLabel, QPushButton,
+                             QToolButton, QTextEdit, QLineEdit, QHBoxLayout, QVBoxLayout,
+                             QMenu, QSlider, QCalendarWidget, QFileDialog, QCheckBox)
+from PyQt6.QtCore import Qt, QTimer, QSize
+from PyQt6.QtGui import QPixmap, QIcon, QKeySequence, QShortcut
+
+HOME = os.path.expanduser("~")
+UI = os.path.join(HOME, "ZocoOS-UI")
+ICONS = os.path.join(UI, "icons")
+STATE = os.path.join(UI, "desktop_state.json")
+
+CMD_MAP = {
+    "open_terminal": "/usr/local/bin/zoco-terminal",
+    "open_files": f"python3 {UI}/zoco_apps_qt.py files",
+    "open_editor": f"python3 {UI}/zoco_apps_qt.py studio",
+    "open_task_mgr": f"python3 {UI}/zoco_sys_apps.py task",
+    "open_app_mgr": f"python3 {UI}/zoco_sys_apps.py apps",
+    "open_word": f"python3 {UI}/zoco_word_pro.py",
+    "open_excel": f"python3 {UI}/zoco_excel_pro.py",
+    "open_ppt": f"python3 {UI}/zoco_ppt_pro.py",
+    "open_mail": "/usr/local/bin/google-chrome",
+    "open_teams": f"python3 {UI}/zoco_teams_pro.py",
+    "open_ai": f"python3 {UI}/zoco_media_ai.py ai",
+    "open_settings": f"python3 {UI}/zoco_settings_qt.py",
+}
+
+def get_icon(name):
+    p = os.path.join(ICONS, f"{name}.png")
+    if os.path.isfile(p): return QIcon(p)
+    if name == "Chrome":
+        for cp in ["/usr/share/icons/hicolor/48x48/apps/google-chrome.png", "/usr/share/pixmaps/google-chrome.png"]:
+            if os.path.isfile(cp): return QIcon(cp)
+    return QIcon.fromTheme("applications-system")
+
+class DragTile(QToolButton):
+    def __init__(self, item, parent):
+        super().__init__(parent); self.item, self.drag_pos, self.moved = item, None, False
+        self.setText(item["name"]); self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        self.setIcon(get_icon(item["name"])); self.setIconSize(QSize(44, 44))
+        self.setFixedSize(112, 96); self.move(26 + item.get("gx", 0) * 124, 54 + item.get("gy", 0) * 108)
+        c = item.get("color", "#38bdf8")
+        self.setStyleSheet(f"QToolButton{{background:rgba(24,24,27,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:16px;color:#f8fafc;font-size:11px;font-weight:bold;padding:6px;}}QToolButton:hover{{background:rgba(30,41,59,0.92);border:1px solid {c};}}")
+    def mousePressEvent(self, e):
+        if e.button() == Qt.MouseButton.LeftButton:
+            self.drag_pos = e.globalPosition().toPoint() - self.pos(); self.moved = False
+        super().mousePressEvent(e)
+    def mouseMoveEvent(self, e):
+        if self.drag_pos and e.buttons() & Qt.MouseButton.LeftButton:
+            np = e.globalPosition().toPoint() - self.drag_pos
+            if (np - self.pos()).manhattanLength() > 4: self.moved = True; self.move(np)
+    def mouseReleaseEvent(self, e):
+        if self.drag_pos:
+            if not self.moved:
+                raw = self.item["cmd"]
+                subprocess.Popen(CMD_MAP.get(raw, raw), shell=True)
+            else:
+                self.item["gx"] = max(0, round((self.x() - 26) / 124))
+                self.item["gy"] = max(0, round((self.y() - 54) / 108))
+                self.move(26 + self.item["gx"] * 124, 54 + self.item["gy"] * 108)
+                self.parent().parent().save_all()
+        self.drag_pos = None; super().mouseReleaseEvent(e)
+
+class DragNote(QFrame):
+    def __init__(self, parent, pos):
+        super().__init__(parent); self.drag_pos = None; self.setFixedSize(245, 195); self.move(*pos)
+        self.setStyleSheet("QFrame{background:rgba(24,24,27,0.78);border:1px solid rgba(56,189,248,0.45);border-radius:16px;}")
+        l = QVBoxLayout(self); l.setContentsMargins(12, 8, 12, 10)
+        hdr = QLabel("📌 Sticky Note"); hdr.setStyleSheet("color:#38bdf8;font-weight:bold;border:none;background:transparent;")
+        self.ed = QTextEdit(); self.ed.setStyleSheet("background:transparent;color:#f3f4f6;border:none;font-size:12px;")
+        np = os.path.join(UI, "notes.txt")
+        if os.path.exists(np): self.ed.setPlainText(open(np).read())
+        self.ed.textChanged.connect(lambda: open(np, "w").write(self.ed.toPlainText()))
+        l.addWidget(hdr); l.addWidget(self.ed)
+    def mousePressEvent(self, e):
+        if e.button() == Qt.MouseButton.LeftButton: self.drag_pos = e.globalPosition().toPoint() - self.pos()
+    def mouseMoveEvent(self, e):
+        if self.drag_pos and e.buttons() & Qt.MouseButton.LeftButton:
+            self.move(e.globalPosition().toPoint() - self.drag_pos); self.parent().parent().save_all()
+
+class ZocoDesktop(QMainWindow):
+    def __init__(self):
+        super().__init__(); self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
+        self.zen, self.zen_sec, self.wx = False, 1500, "Chennai 30°C"
+        self.cv = QWidget(); self.cv.setStyleSheet("background:#121212;color:#f3f4f6;font-family:Sans;"); self.setCentralWidget(self.cv)
+        self.bg = QLabel(self.cv); self.bg.setScaledContents(True); self.load_wp()
+
+        self.bar = QFrame(self.cv); self.bar.setStyleSheet("background:rgba(18,18,18,0.92);border-bottom:1px solid #1f2937;")
+        bl = QHBoxLayout(self.bar); bl.setContentsMargins(12, 0, 12, 0); bl.setSpacing(8)
+        self.act_b = QPushButton("Activities"); self.act_b.setStyleSheet("QPushButton{color:#f3f4f6;font-weight:bold;border:none;padding:4px 10px;border-radius:8px;}QPushButton:hover{background:#1e293b;}")
+        self.act_b.clicked.connect(lambda: subprocess.Popen(["python3", "/home/sarvam/ZocoOS-UI/zoco_overview.py"]))
+        apps_b = QPushButton("📱 App Library"); apps_b.setStyleSheet("background:#1e2330;color:#c084fc;border-radius:10px;padding:3px 9px;font-weight:bold;"); apps_b.clicked.connect(lambda: (self.ios_lib.rebuild(), self.ios_lib.setVisible(not self.ios_lib.isVisible()), self.ios_lib.raise_()))
+        lock_b = QPushButton("🔒"); lock_b.setStyleSheet("background:#1e2330;color:#fbbf24;border-radius:10px;padding:3px 8px;font-weight:bold;"); lock_b.clicked.connect(self.lock_os)
+        self.zen_b = QPushButton("👁 Zen: OFF"); self.zen_b.setStyleSheet("background:#1a1f2c;color:#c084fc;border:1px solid #a855f7;border-radius:10px;padding:3px 9px;font-size:11px;font-weight:bold;")
+        self.zen_b.clicked.connect(self.toggle_zen)
+        self.clk = QPushButton(); self.clk.setStyleSheet("background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:12px;padding:2px 14px;font-weight:bold;font-size:12px;")
+        self.clk.clicked.connect(lambda: (self.cal_pop.setVisible(not self.cal_pop.isVisible()), self.cal_pop.raise_()))
+        self.hud_lbl = QLabel("🔋 AC  •  Chennai"); self.hud_lbl.setStyleSheet("color:#94a3b8;font-size:11px;font-weight:bold;border:none;")
+        self.ram = QLabel(); self.ram.setStyleSheet("color:#9ca3af;font-size:11px;font-weight:bold;border:none;")
+        wg_b = QPushButton("🧩 Widgets"); wg_b.setStyleSheet("background:#1a1f2c;color:#34d399;border:1px solid #10b981;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:bold;"); wg_b.clicked.connect(lambda: (self.wg_pop.setVisible(not self.wg_pop.isVisible()), self.wg_pop.raise_()))
+        cc_b = QPushButton("🎛 Control"); cc_b.setStyleSheet("background:#1a1f2c;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:bold;")
+        cc_b.clicked.connect(lambda: (self.cc.setVisible(not self.cc.isVisible()), self.cc.raise_()))
+        pwr = QPushButton("⏻"); pwr.setStyleSheet("background:#2a1218;color:#fca5a5;border:1px solid #ef4444;border-radius:8px;padding:3px 9px;font-weight:bold;")
+        pwr.clicked.connect(self.show_power_menu)
+        bl.addWidget(self.act_b); bl.addWidget(apps_b); bl.addWidget(lock_b); bl.addWidget(self.zen_b);
+        self.ws_box = QHBoxLayout(); self.ws_box.setSpacing(4)
+        self.ws_btns = []
+        self.add_ws_btn = QPushButton("＋"); self.add_ws_btn.setToolTip("Add New Workspace")
+        self.add_ws_btn.setStyleSheet("background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:bold;")
+        self.add_ws_btn.clicked.connect(self.add_workspace)
+        bl.addLayout(self.ws_box); bl.addWidget(self.add_ws_btn)
+        for _ in range(2): self.add_workspace(switch_to=False)
+        self.switch_ws(0)
+        bl.addStretch(); bl.addWidget(self.clk); bl.addStretch()
+        wifi_b = QPushButton("📶 Wi-Fi"); wifi_b.setStyleSheet("background:#1a1f2c;color:#34d399;border:1px solid #10b981;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:bold;")
+        wifi_b.clicked.connect(lambda: subprocess.Popen(f"python3 {UI}/zoco_settings_qt.py Wi-Fi", shell=True))
+        notif_b = QPushButton("🔔"); notif_b.setStyleSheet("background:#1a1f2c;color:#fbbf24;border:1px solid #f59e0b;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:bold;")
+        notif_b.clicked.connect(lambda: subprocess.Popen(["notify-send", "ZocoOS Notification Center", "All system, Wi-Fi, Zoco Mail & Zoco Teams notifications are enabled."]))
+        bl.addWidget(self.ram); bl.addWidget(wifi_b); bl.addWidget(notif_b); bl.addWidget(wg_b); bl.addWidget(cc_b); bl.addWidget(pwr)
+
+        cfg_p = os.path.join(UI, "apps.json")
+        self.apps = json.load(open(cfg_p)) if os.path.exists(cfg_p) else []
+        if not any(i["name"] == "ZocoOS AI" for i in self.apps):
+            self.apps.append({"name": "ZocoOS AI", "icon": "ZocoOS AI", "color": "#c084fc", "cmd": "open_ai", "gx": 1, "gy": 3})
+        st = json.load(open(STATE)) if os.path.exists(STATE) else {}
+        ensure_protected_apps(self.apps)
+        self.tiles = [DragTile(it, self.cv) for it in self.apps]
+        self.note = DragNote(self.cv, st.get("note_pos", [960, 60]))
+
+        self.bdock = QFrame(self.cv); self.bdock.setStyleSheet("background:rgba(20,24,34,0.88);border:1px solid #38bdf8;border-radius:20px;")
+        bdl = QHBoxLayout(self.bdock); bdl.setContentsMargins(12, 5, 12, 5); bdl.setSpacing(8)
+        for it in self.apps:
+            b = QPushButton(); b.setIcon(get_icon(it["name"])); b.setIconSize(QSize(32, 32)); b.setToolTip(it["name"])
+            b.setStyleSheet("QPushButton{background:transparent;border:none;padding:4px;border-radius:10px;}QPushButton:hover{background:rgba(255,255,255,0.14);}")
+            b.clicked.connect(lambda _, cmd=it["cmd"]: self.run_cmd(cmd)); bdl.addWidget(b)
+        wb = QPushButton("🪟"); wb.setToolTip("Restore Minimized Windows"); wb.setStyleSheet("color:#38bdf8;font-size:18px;background:transparent;border:none;padding:4px;")
+        wb.clicked.connect(self.restore_wins); bdl.addWidget(wb)
+
+        self.cal_pop = QFrame(self.cv); self.cal_pop.hide(); self.cal_pop.setStyleSheet("background:rgba(18,21,30,0.96);border:1px solid #38bdf8;border-radius:18px;padding:10px;")
+        cpl = QVBoxLayout(self.cal_pop); cal = QCalendarWidget(); cal.setStyleSheet("background:#151923;color:white;"); cpl.addWidget(cal)
+        ci = QLineEdit(); ci.setPlaceholderText("Quick Calculator (e.g. 1250 * 1.18) & Enter..."); ci.setStyleSheet("background:#1e293b;color:white;padding:7px;border-radius:8px;")
+        co = QLabel("= 0"); co.setStyleSheet("color:#34d399;font-weight:bold;font-size:13px;")
+        ci.returnPressed.connect(lambda: co.setText(f"= {eval(ci.text(), {'__builtins__':None}, {})}")); cpl.addWidget(ci); cpl.addWidget(co)
+
+        self.cc = QFrame(self.cv); self.cc.hide(); self.cc.setStyleSheet("background:rgba(21,25,35,0.96);border:1px solid #38bdf8;border-radius:16px;padding:10px;")
+        ccl = QVBoxLayout(self.cc); ccl.setSpacing(8)
+        ccl.addWidget(QLabel("☀️ Display Brightness")); bs = QSlider(Qt.Orientation.Horizontal); bs.setRange(15, 100); bs.setValue(85)
+        bs.valueChanged.connect(lambda v: subprocess.Popen(["brightnessctl", "set", f"{v}%"])); ccl.addWidget(bs)
+        for lbl, cmd in [("📶 Wi-Fi Settings", f"python3 {UI}/zoco_settings_qt.py Wi-Fi"), ("ᛒ Bluetooth", f"python3 {UI}/zoco_settings_qt.py Bluetooth"), ("📋 ClipVault", f"python3 {UI}/zoco_extras_qt.py"), ("ℹ️ About ZocoOS", f"python3 {UI}/zoco_about_qt.py")]:
+            btn = QPushButton(lbl); btn.setStyleSheet("background:#1e293b;padding:9px 12px;border-radius:10px;text-align:left;font-weight:bold;")
+            btn.clicked.connect(lambda _, c=cmd: (self.cc.hide(), subprocess.Popen(c, shell=True))); ccl.addWidget(btn)
+
+        self.ov = QFrame(self.cv); self.ov.hide(); self.ov.setStyleSheet("background:rgba(9,11,16,0.92);")
+        ol = QVBoxLayout(self.ov); ol.setAlignment(Qt.AlignmentFlag.AlignCenter); ol.setSpacing(20)
+        sb = QLineEdit(); sb.setFixedWidth(440); sb.setPlaceholderText("🔍 Spotlight Search: Type app name & press Enter...")
+        sb.setStyleSheet("background:#1e293b;color:white;border:1px solid #38bdf8;border-radius:16px;padding:12px;font-size:15px;")
+        sb.returnPressed.connect(lambda: [self.run_cmd(i["cmd"]) for i in self.apps if sb.text().lower() in i["name"].lower()][:1] and self.ov.hide())
+        ol.addWidget(sb, alignment=Qt.AlignmentFlag.AlignCenter)
+        ws_row = QHBoxLayout(); ws_row.setSpacing(16)
+        for n in range(1, 5):
+            wbtn = QPushButton(f"🖥️ Workspace {n}"); wbtn.setFixedSize(180, 110)
+            wbtn.setStyleSheet("QPushButton{background:#151923;border:1px solid #334155;border-radius:16px;font-weight:bold;}QPushButton:hover{border:2px solid #38bdf8;}")
+            wbtn.clicked.connect(lambda _, i=n-1: (self.switch_ws(i), self.ov.hide())); ws_row.addWidget(wbtn)
+        ol.addLayout(ws_row)
+
+        QShortcut(QKeySequence("Alt+Space"), self, activated=lambda: subprocess.Popen(["python3", "/home/sarvam/ZocoOS-UI/zoco_overview.py"]))
+        self.hud = QFrame(self.cv); self.hud.setStyleSheet("background:rgba(18,18,18,0.68);border:1px solid #38bdf8;border-radius:14px;")
+        hl = QHBoxLayout(self.hud); hl.setContentsMargins(12, 6, 12, 6); hl.addWidget(self.hud_lbl)
+        self.lock_ov = QFrame(self.cv); self.lock_ov.setStyleSheet("background:rgba(10,12,18,0.94);"); self.lock_ov.hide()
+        ll = QVBoxLayout(self.lock_ov); ll.setAlignment(Qt.AlignmentFlag.AlignCenter); ll.setSpacing(14)
+        self.lclk = QLabel(time.strftime("%I:%M")); self.lclk.setStyleSheet("font-size:64px;font-weight:bold;color:#38bdf8;background:transparent;"); ll.addWidget(self.lclk, alignment=Qt.AlignmentFlag.AlignCenter)
+        self.lpin = QLineEdit(); self.lpin.setEchoMode(QLineEdit.EchoMode.Password); self.lpin.setPlaceholderText("Enter PIN (1234 or 20123623) & Press Enter"); self.lpin.setFixedWidth(290); self.lpin.setStyleSheet("background:#1e2330;color:white;padding:10px;border:1px solid #38bdf8;border-radius:12px;font-size:14px;")
+        self.lpin.returnPressed.connect(lambda: (self.lock_ov.hide(), self.lpin.clear()) if self.lpin.text() in ("1234", "20123623") else self.lpin.clear()); ll.addWidget(self.lpin, alignment=Qt.AlignmentFlag.AlignCenter)
+        self.extra_notes = []
+        self.wg_pop = QFrame(self.cv); self.wg_pop.hide()
+        self.wg_pop.setStyleSheet("QFrame{background:rgba(17,24,39,0.96);border:1px solid #10b981;border-radius:16px;padding:12px;}QCheckBox{color:#f8fafc;font-weight:bold;font-size:12px;spacing:8px;}")
+        wgl = QVBoxLayout(self.wg_pop); wgl.setSpacing(8)
+        whdr = QLabel("🧩 Desktop Widgets & Toggles"); whdr.setStyleSheet("color:#34d399;font-weight:bold;font-size:13px;border:none;"); wgl.addWidget(whdr)
+
+        self.wg_ws_box = QVBoxLayout(); self.wg_ws_box.setSpacing(6); wgl.addLayout(self.wg_ws_box)
+        for idx in range(len(self.ws_btns)):
+            cb = QCheckBox(f"Show Workspace Tab WS {idx+1}"); cb.setChecked(True)
+            cb.toggled.connect(lambda v, i=idx: self.ws_btns[i].setVisible(v))
+            self.wg_ws_box.addWidget(cb)
+
+        cb_note = QCheckBox("Show Main Sticky Note"); cb_note.setChecked(True)
+        cb_note.toggled.connect(lambda v: self.note.setVisible(v)); wgl.addWidget(cb_note)
+
+        add_nb = QPushButton("＋ Add Extra Sticky Note"); add_nb.setStyleSheet("background:#059669;color:white;padding:7px;border-radius:8px;font-weight:bold;")
+        add_nb.clicked.connect(self.add_extra_note); wgl.addWidget(add_nb)
+
+        cb_hud = QCheckBox("Show Weather & Battery Pill"); cb_hud.setChecked(True)
+        cb_hud.toggled.connect(lambda v: self.hud.setVisible(v)); wgl.addWidget(cb_hud)
+
+        cb_dock = QCheckBox("Show Bottom App Dock"); cb_dock.setChecked(True)
+        cb_dock.toggled.connect(lambda v: self.bdock.setVisible(v)); wgl.addWidget(cb_dock)
+
+        cb_net = QCheckBox("Show Network & Weather Card"); cb_net.setChecked(True)
+        cb_net.toggled.connect(lambda v: self.net_wx.setVisible(v)); wgl.addWidget(cb_net)
+
+        cb_clip = QCheckBox("Show Quick Clipboard HUD"); cb_clip.setChecked(True)
+        cb_clip.toggled.connect(lambda v: self.clip_w.setVisible(v)); wgl.addWidget(cb_clip)
+
+        cb_tiles = QCheckBox("Show Desktop App Icons"); cb_tiles.setChecked(True)
+        cb_tiles.toggled.connect(lambda v: [t.setVisible(v) for t in self.tiles]); wgl.addWidget(cb_tiles)
+
+        self.ios_lib = IOSAppLibrary(self.cv, self.apps, get_icon, self.run_cmd, self.save_all); self.ios_lib.hide()
+        self.upd_wx(); QTimer.singleShot(1500, lambda: subprocess.Popen("pkill -x xbindkeys 2>/dev/null; xbindkeys -f $HOME/.xbindkeysrc &", shell=True)); QTimer.singleShot(1200, lambda: subprocess.Popen("xmodmap -e 'clear mod4' -e 'add mod4 = Super_L Super_R' 2>/dev/null; pkill -x xcape 2>/dev/null; xcape -t 350 -e 'Super_L=F12;Super_R=F12' &", shell=True)); t = QTimer(self); t.timeout.connect(self.tick); t.start(1000); self.tick()
+
+    def resizeEvent(self, e):
+        w, h = self.width(), self.height()
+        self.bg.setGeometry(0, 0, w, h); self.bar.setGeometry(0, 0, w, 36)
+        self.bdock.adjustSize(); self.bdock.move((w - self.bdock.width()) // 2, h - self.bdock.height() - 10)
+        self.cal_pop.setGeometry((w - 360) // 2, 44, 360, 340)
+        self.wg_pop.setGeometry(w - 310, 44, 285, 360)
+        self.cc.setGeometry(w - 280, 44, 265, 335)
+        self.hud.setGeometry(w - 295, 52, 280, 44)
+        self.note.move(w - 295, 112)
+        self.lock_ov.setGeometry(0, 0, w, h)
+        self.ios_lib.setGeometry(0, 36, 365, h - 36)
+        self.ov.setGeometry(0, 36, w, h - 36)
+
+    def load_wp(self):
+        wp = os.path.join(HOME, "ZocoOS-Home/Pictures/Wallpapers/Zoco_Emerald.jpg")
+        if not os.path.exists(wp) and os.path.exists(os.path.join(UI, "wallpaper.txt")):
+            wp = open(os.path.join(UI, "wallpaper.txt")).read().strip().replace("/home/sarvam", HOME)
+        if os.path.exists(wp): self.bg.setPixmap(QPixmap(wp))
+
+    def pick_wp(self):
+        f, _ = QFileDialog.getOpenFileName(self, "Select Wallpaper", os.path.join(HOME, "ZocoOS-Home/Pictures"), "Images (*.png *.jpg *.jpeg)")
+        if f: open(os.path.join(UI, "wallpaper.txt"), "w").write(f); self.bg.setPixmap(QPixmap(f))
+
+    def run_cmd(self, cmd): subprocess.Popen(CMD_MAP.get(cmd, cmd), shell=True)
+
+    def restore_wins(self):
+        for line in subprocess.getoutput("wmctrl -l").splitlines():
+            wid = line.split()[0]; subprocess.Popen(["wmctrl", "-i", "-a", wid])
+
+    def lock_os(self):
+        self.lclk.setText(time.strftime("%I:%M")); self.lock_ov.show(); self.lock_ov.raise_(); self.lpin.setFocus()
+
+    def add_workspace(self, switch_to=True):
+        idx = len(self.ws_btns)
+        wb = QPushButton(f"WS {idx+1}")
+        wb.setStyleSheet("background:#1e2330;color:#94a3b8;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:bold;")
+        wb.clicked.connect(lambda _, i=idx: self.switch_ws(i))
+        self.ws_box.addWidget(wb); self.ws_btns.append(wb)
+        subprocess.Popen(["wmctrl", "-n", str(len(self.ws_btns))])
+        if hasattr(self, "wg_ws_box"):
+            cb = QCheckBox(f"Show Workspace Tab WS {idx+1}"); cb.setChecked(True)
+            cb.toggled.connect(lambda v, i=idx: self.ws_btns[i].setVisible(v))
+            self.wg_ws_box.addWidget(cb)
+            self.wg_pop.setFixedHeight(min(620, 290 + len(self.ws_btns) * 28))
+        if switch_to: self.switch_ws(idx)
+
+    def switch_ws(self, idx):
+        subprocess.Popen(["wmctrl", "-n", str(len(self.ws_btns))])
+        subprocess.Popen(["wmctrl", "-s", str(idx)])
+        for i, b in enumerate(self.ws_btns):
+            b.setStyleSheet("background:#38bdf8;color:#090b10;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:bold;" if i == idx else "background:#1e2330;color:#94a3b8;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:bold;")
+
+    def add_extra_note(self):
+        off = len(self.extra_notes) * 28
+        n = DragNote(self.cv, [self.width() - 320 - off, 140 + off])
+        n.ed.setPlainText("New Note...")
+        n.show(); n.raise_()
+        self.extra_notes.append(n)
+
+    def toggle_zen(self):
+        self.zen = not self.zen
+        vis = not self.zen
+        if self.zen:
+            self._zen_saved = [
+                (w, w.isVisible()) for w in (
+                    getattr(self, "note", None),
+                    getattr(self, "bdock", None),
+                    getattr(self, "hud", None),
+                    getattr(self, "tele_hud", None),
+                    getattr(self, "cyber_clk", None),
+                    getattr(self, "cmd_bar", None),
+                    getattr(self, "net_wx", None),
+                    getattr(self, "clip_w", None),
+                ) if w is not None
+            ] + [(t, t.isVisible()) for t in getattr(self, "tiles", ())] + [(n, n.isVisible()) for n in getattr(self, "extra_notes", ())]
+            for w, _ in self._zen_saved:
+                w.hide()
+            for pop in ("ios_lib", "wg_pop", "cc", "cal_pop", "ov"):
+                obj = getattr(self, pop, None)
+                if obj is not None: obj.hide()
+            self.zen_b.setText("👁 Zen: ON"); self.zen_b.setStyleSheet("background:#581c87;color:#f3e8ff;border:1px solid #c084fc;border-radius:10px;padding:3px 9px;font-size:11px;font-weight:bold;")
+        else:
+            for w, was_vis in getattr(self, "_zen_saved", ()):
+                w.setVisible(was_vis)
+            self.zen_b.setText("👁 Zen: OFF"); self.zen_b.setStyleSheet("background:#1a1f2c;color:#c084fc;border:1px solid #a855f7;border-radius:10px;padding:3px 9px;font-size:11px;font-weight:bold;")
+
+
+    def upd_wx(self):
+        def job():
+            try:
+                city = urllib.request.urlopen("http://ip-api.com", timeout=4).read().decode().strip() or "Chennai"
+                temp = urllib.request.urlopen(f"https://wttr.in{city}?format=%c%t", timeout=4).read().decode().strip().replace("+", "")
+                if city and temp and "<" not in temp: self.wx = f"{temp} {city}"
+            except Exception: pass
+        threading.Thread(target=job, daemon=True).start()
+        QTimer.singleShot(900000, self.upd_wx)
+
+    def tick(self):
+        m = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo") if ":" in l} if os.path.exists("/proc/meminfo") else {"MemTotal": 1024, "MemAvailable": 512}
+        self.clk.setText(time.strftime("%a %b %d   %I:%M %p"))
+        self.ram.setText(f"RAM {(m['MemTotal']-m['MemAvailable'])//1024}/{m['MemTotal']//1024}MB")
+        pass
+        bat = subprocess.getoutput("cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1") or "AC"
+        usb_name = next((d for r in ("/media/sarvam", "/run/media/sarvam", "/media/user") if os.path.isdir(r) for d in os.listdir(r)), "")
+        self.hud_lbl.setText(f"💾 USB: {usb_name}  •  🔋 {bat}%" if usb_name else f"🔋 {bat}%   •   {self.wx}")
+
+    def contextMenuEvent(self, e):
+        m = QMenu(self); m.setStyleSheet("QMenu{background:#151923;color:white;border:1px solid #38bdf8;border-radius:8px;padding:4px;}")
+        m.addAction("📄 New Zoco Word Document", lambda: self.run_cmd("open_word"))
+        m.addAction("📊 New Zoco Excel Workbook", lambda: self.run_cmd("open_excel"))
+        m.addAction("📽 New Zoco PowerPoint Deck", lambda: self.run_cmd("open_ppt"))
+        m.addSeparator()
+        m.addAction("🖼 Change Desktop Wallpaper...", self.pick_wp)
+        m.addAction("🔍 Open Zoco Spotlight (Alt+Space)", lambda: subprocess.Popen(["python3", "/home/sarvam/ZocoOS-UI/zoco_overview.py"]))
+        m.addAction("ℹ️ About ZocoOS", lambda: subprocess.Popen(["python3", f"{UI}/zoco_about_qt.py"]))
+        m.exec(e.globalPos())
+
+    def save_all(self):
+        json.dump(self.apps, open(os.path.join(UI, "apps.json"), "w"), indent=2)
+        if hasattr(self, "note"): json.dump({"note_pos": [self.note.x(), self.note.y()]}, open(STATE, "w"))
+
+    def show_power_menu(self):
+        m = QMenu(self); m.setStyleSheet("QMenu{background:#151923;color:white;border:1px solid #f87171;border-radius:10px;padding:6px;font-weight:bold;}")
+        m.addAction("🔒  Lock Screen", self.lock_os)
+        m.addAction("🔄  Restart System", lambda: subprocess.Popen(["systemctl", "reboot"]))
+        m.addAction("⏻  Shut Down", lambda: subprocess.Popen(["systemctl", "poweroff"]))
+        m.addAction("🔄  Switch User / Sign Out", lambda: subprocess.Popen('sudo sed -i "s|^autologin-user=.*|autologin-user=zoco-gate|; s|^user-session=.*|user-session=zoco-gateway|" /etc/lightdm/lightdm.conf && sudo systemctl restart lightdm', shell=True))
+        m.exec(self.mapToGlobal(self.bar.geometry().bottomRight()))
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv); w = ZocoDesktop(); w.setGeometry(app.primaryScreen().geometry()); w.showNormal(); sys.exit(app.exec())

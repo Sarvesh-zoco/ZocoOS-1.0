@@ -1,0 +1,2 @@
+#!/bin/bash
+exec xfce4-terminal --disable-server --geometry=122x34 "$@"

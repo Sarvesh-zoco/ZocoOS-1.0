@@ -1,0 +1,13 @@
+#!/bin/bash
+export QT_QPA_PLATFORM=xcb
+xset s off -dpms s noblank 2>/dev/null || true
+
+WP_FILE="$HOME/ZocoOS-UI/wallpaper.txt"
+WP_IMG="$HOME/ZocoOS-Home/Pictures/Wallpapers/Zoco_Emerald.jpg"
+[ -f "$WP_FILE" ] && [ -f "$(cat "$WP_FILE")" ] && WP_IMG="$(cat "$WP_FILE")"
+command -v feh >/dev/null 2>&1 && [ -f "$WP_IMG" ] && feh --bg-fill "$WP_IMG" 2>/dev/null || true
+
+while true; do
+    python3 "$HOME/ZocoOS-UI/zoco_qt_desktop.py" >> "$HOME/zoco_boot.log" 2>&1
+    sleep 1
+done

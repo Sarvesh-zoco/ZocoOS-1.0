@@ -1,0 +1,14 @@
+xset s off -dpms s noblank &
+#!/bin/bash
+[ -f "$HOME/.Xresources" ] && xrdb -merge "$HOME/.Xresources"
+(sleep 2 && xmodmap -e "clear mod4" -e "add mod4 = Super_L Super_R" && xcape -e "Super_L=F12;Super_R=F12") &
+export QT_QPA_PLATFORM=xcb
+/usr/local/bin/zoco-desktop-loop &
+dunst &
+(sleep 2 && rfkill unblock wifi && nmcli radio wifi on && notify-send "ZocoOS 1.0 Ready" "Wi-Fi & Desktop Notifications are active.") &
+
+udiskie --automount --notify &
+python3 /home/sarvam/ZocoOS-UI/zoco_win_tools.py daemon &
+xbindkeys &
+DISPLAY=:0 xbindkeys -f "$HOME/.xbindkeysrc" &
+python3 /home/sarvam/ZocoOS-UI/zoco_overview.py --daemon &
