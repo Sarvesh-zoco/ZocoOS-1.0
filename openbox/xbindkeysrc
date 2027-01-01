@@ -1,0 +1,23 @@
+"DISPLAY=:0 python3 /home/sarvam/ZocoOS-UI/zoco_overview.py &"
+    Release + c:133
+
+"DISPLAY=:0 python3 /home/sarvam/ZocoOS-UI/zoco_overview.py &"
+    Mod2 + Release + c:133
+
+"DISPLAY=:0 python3 /home/sarvam/ZocoOS-UI/zoco_overview.py &"
+    Mod4 + Release + c:133
+
+"DISPLAY=:0 python3 /home/sarvam/ZocoOS-UI/zoco_overview.py &"
+    Mod2 + Mod4 + Release + c:133
+
+"DISPLAY=:0 python3 /home/sarvam/ZocoOS-UI/zoco_overview.py &"
+    Release + c:134
+
+"DISPLAY=:0 python3 /home/sarvam/ZocoOS-UI/zoco_overview.py &"
+    Mod2 + Release + c:134
+
+"touch /tmp/zoco_combo_used && wmctrl -r :ACTIVE: -b add,hidden"
+    Mod4 + h
+
+"touch /tmp/zoco_combo_used && wmctrl -r :ACTIVE: -b add,hidden"
+    Mod2 + Mod4 + h

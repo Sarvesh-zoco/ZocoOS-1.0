@@ -1,0 +1,14 @@
+[Configuration]
+ColorUseTheme=FALSE
+ColorBackground=#0b1528
+ColorForeground=#f8fafc
+ColorCursor=#38bdf8
+FontUseSystem=FALSE
+FontName=Monospace 16
+MiscDefaultGeometry=122x34
+MiscShowUnsafePasteDialog=FALSE
+MiscConfirmClose=FALSE
+MiscRightClickAction=TERMINAL_RIGHT_CLICK_ACTION_CONTEXT_MENU
+MiscCopyOnSelect=TRUE
+MiscHighlightUrls=TRUE
+MiscMiddleClickPaste=FALSE

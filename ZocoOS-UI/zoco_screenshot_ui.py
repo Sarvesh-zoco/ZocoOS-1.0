@@ -112,21 +112,24 @@ class ZocoScreenshotUI(QWidget):
             self.do_capture()
 
     def do_capture(self):
-        fname = os.path.join(SAVE_DIR, f"Screenshot_{time.strftime('%Y%m%d_%H%M%S')}.png")
+        from PyQt6.QtGui import QImage
+        tmp_f = "/tmp/zoco_clip_shot.png"
         self.hide()
         QApplication.processEvents()
         if self.mode == "window":
-            subprocess.run(["scrot", "-u", fname], stderr=subprocess.DEVNULL)
+            subprocess.run(["scrot", "-u", tmp_f], stderr=subprocess.DEVNULL)
+            qimg = QImage(tmp_f)
         elif self.mode == "area" and self.sel_rect.width() > 5 and self.sel_rect.height() > 5:
-            cropped = self.full_pix.copy(self.sel_rect)
-            cropped.save(fname, "PNG")
+            qimg = self.full_pix.copy(self.sel_rect).toImage()
+            qimg.save(tmp_f, "PNG")
         else:
-            self.full_pix.save(fname, "PNG")
+            qimg = self.full_pix.toImage()
+            qimg.save(tmp_f, "PNG")
 
-        if os.path.isfile(fname):
-            subprocess.Popen(["xclip", "-selection", "clipboard", "-t", "image/png", "-i", fname], stderr=subprocess.DEVNULL)
-            subprocess.Popen(["notify-send", "ZocoOS Screenshot", f"Saved & Copied: {os.path.basename(fname)}"])
-            subprocess.Popen(["python3", os.path.expanduser("~/ZocoOS-UI/zoco_photos.py"), fname])
+        if not qimg.isNull():
+            QApplication.clipboard().setImage(qimg)
+            subprocess.Popen(["xclip", "-selection", "clipboard", "-t", "image/png", "-i", tmp_f], stderr=subprocess.DEVNULL)
+            subprocess.Popen(["notify-send", "ZocoOS Screenshot", "Copied to clipboard! Open Zoco Paint and press Ctrl+V to edit or save."])
         self.close()
 
 if __name__ == "__main__":

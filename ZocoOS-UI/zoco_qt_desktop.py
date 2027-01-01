@@ -88,7 +88,7 @@ class ZocoDesktop(QMainWindow):
         self.cv = QWidget(); self.cv.setStyleSheet("background:#121212;color:#f3f4f6;font-family:Sans;"); self.setCentralWidget(self.cv)
         self.bg = QLabel(self.cv); self.bg.setScaledContents(True); self.load_wp()
 
-        self.bar = QFrame(self.cv); self.bar.setStyleSheet("background:rgba(18,18,18,0.92);border-bottom:1px solid #1f2937;")
+        self.bar = QFrame(); self.bar.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.BypassWindowManagerHint); self.bar.setStyleSheet("background:rgba(18,18,18,0.92);border-bottom:1px solid #1f2937;")
         bl = QHBoxLayout(self.bar); bl.setContentsMargins(12, 0, 12, 0); bl.setSpacing(8)
         self.act_b = QPushButton("Activities"); self.act_b.setStyleSheet("QPushButton{color:#f3f4f6;font-weight:bold;border:none;padding:4px 10px;border-radius:8px;}QPushButton:hover{background:#1e293b;}")
         self.act_b.clicked.connect(lambda: subprocess.Popen(["python3", "/home/sarvam/ZocoOS-UI/zoco_overview.py"]))
@@ -114,7 +114,7 @@ class ZocoDesktop(QMainWindow):
         bl.addLayout(self.ws_box); bl.addWidget(self.add_ws_btn)
         for _ in range(2): self.add_workspace(switch_to=False)
         self.switch_ws(0)
-        bl.addStretch(); bl.addWidget(self.clk); bl.addStretch()
+        bl.addStretch(); self.clk.setParent(self.bar); sw = QApplication.primaryScreen().geometry().width(); self.clk.setGeometry((sw - 176) // 2, 3, 176, 26); self.clk.raise_()
         wifi_b = QPushButton("📶 Wi-Fi"); wifi_b.setStyleSheet("background:#1a1f2c;color:#34d399;border:1px solid #10b981;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:bold;")
         wifi_b.clicked.connect(lambda: subprocess.Popen(f"python3 {UI}/zoco_settings_qt.py Wi-Fi", shell=True))
         notif_b = QPushButton("🔔"); notif_b.setStyleSheet("background:#1a1f2c;color:#fbbf24;border:1px solid #f59e0b;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:bold;")
@@ -212,7 +212,7 @@ class ZocoDesktop(QMainWindow):
 
     def resizeEvent(self, e):
         w, h = self.width(), self.height()
-        self.bg.setGeometry(0, 0, w, h); self.bar.setGeometry(0, 0, w, 36)
+        self.bg.setGeometry(0, 0, w, h); self.bar.show(); self.bar.raise_(); self.bar.setGeometry(0, 0, w, 36)
         self.bdock.adjustSize(); self.bdock.move((w - self.bdock.width()) // 2, h - self.bdock.height() - 10)
         self.cal_pop.setGeometry((w - 360) // 2, 44, 360, 340)
         self.wg_pop.setGeometry(w - 310, 44, 285, 360)
@@ -225,7 +225,7 @@ class ZocoDesktop(QMainWindow):
 
     def load_wp(self):
         wp = os.path.join(HOME, "ZocoOS-Home/Pictures/Wallpapers/Zoco_Emerald.jpg")
-        if not os.path.exists(wp) and os.path.exists(os.path.join(UI, "wallpaper.txt")):
+        if os.path.exists(os.path.join(UI, "wallpaper.txt")):
             wp = open(os.path.join(UI, "wallpaper.txt")).read().strip().replace("/home/sarvam", HOME)
         if os.path.exists(wp): self.bg.setPixmap(QPixmap(wp))
 
@@ -266,6 +266,12 @@ class ZocoDesktop(QMainWindow):
         off = len(self.extra_notes) * 28
         n = DragNote(self.cv, [self.width() - 320 - off, 140 + off])
         n.ed.setPlainText("New Note...")
+        xb = QPushButton("✕", n)
+        xb.setGeometry(n.width() - 32, 6, 24, 24)
+        xb.setToolTip("Delete Extra Note")
+        xb.setStyleSheet("QPushButton{background:rgba(30,41,59,0.9);color:#cbd5e1;border:1px solid #475569;border-radius:12px;font-weight:bold;font-size:12px;}QPushButton:hover{background:#ef4444;color:#ffffff;border:1px solid #f87171;}")
+        xb.clicked.connect(lambda _, note=n: (self.extra_notes.remove(note) if note in self.extra_notes else None, note.deleteLater()))
+        xb.show()
         n.show(); n.raise_()
         self.extra_notes.append(n)
 

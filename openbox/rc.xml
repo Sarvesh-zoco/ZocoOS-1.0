@@ -148,7 +148,7 @@
      Many programs reserve space automatically, but you can use this in other
      cases. -->
 <margins>
-  <top>0</top>
+  <top>32</top>
   <bottom>0</bottom>
   <left>0</left>
   <right>0</right>
@@ -174,6 +174,7 @@
 </dock>
 
 <keyboard>
+  <keybind key="W-h"><action name="Iconify"/></keybind>
   <chainQuitKey>C-g</chainQuitKey>
 
   <!-- Keybindings for desktop switching -->
@@ -324,6 +325,7 @@
   <keybind key="Print"><action name="Execute"><command>/usr/local/bin/zoco-shot</command></action></keybind>
   <keybind key="A-Print"><action name="Execute"><command>/usr/local/bin/zoco-shot win</command></action></keybind>
   <keybind key="W-S-s"><action name="Execute"><command>/usr/local/bin/zoco-shot area</command></action></keybind>
+  
 </keyboard>
 
 <mouse>
@@ -478,6 +480,17 @@
   </context>
 
   <context name="Client">
+    <mousebind button="W-Left" action="Drag">
+      <action name="UnmaximizeFull"/>
+      <action name="Move"/>
+    </mousebind>
+    <mousebind button="A-Left" action="Drag">
+      <action name="UnmaximizeFull"/>
+      <action name="Move"/>
+    </mousebind>
+    <mousebind button="W-Right" action="Drag">
+      <action name="Resize"/>
+    </mousebind>
     <mousebind button="Left" action="Press">
       <action name="Focus"/>
       <action name="Raise"/>
@@ -771,6 +784,10 @@
     <layer>below</layer>
     <skip_pager>yes</skip_pager>
     <skip_taskbar>yes</skip_taskbar>
+  </application>
+  
+  <application class="*" type="normal">
+    <maximized>true</maximized>
   </application>
 </applications>
 

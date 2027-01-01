@@ -1,3 +1,4 @@
+from zoco_file_dialog import get_dark_open_file, get_dark_save_file
 import sys, os, shutil
 os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
 from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
@@ -18,6 +19,8 @@ class ZocoPhotos(QWidget):
         self.idx = 0
         self.cur_path = ""
 
+        from PyQt6.QtGui import QIcon
+        self.setWindowIcon(QIcon("/home/sarvam/ZocoOS-UI/icons/Zoco Photos.png"))
         self.setWindowTitle("Zoco Photos")
         self.resize(1120, 720)
         self.setStyleSheet("""
@@ -149,7 +152,7 @@ class ZocoPhotos(QWidget):
         self.render()
 
     def pick_file(self):
-        fp, _ = QFileDialog.getOpenFileName(self, "Open Photo", os.path.expanduser("~/Downloads"), "Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif)")
+        fp, _ = (get_dark_open_file(self, "Open Photo", os.path.expanduser("~/Downloads"), (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif")), "")
         if fp: self.load_image(fp)
 
     def set_wallpaper(self):

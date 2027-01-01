@@ -12,3 +12,5 @@ python3 /home/sarvam/ZocoOS-UI/zoco_win_tools.py daemon &
 xbindkeys &
 DISPLAY=:0 xbindkeys -f "$HOME/.xbindkeysrc" &
 python3 /home/sarvam/ZocoOS-UI/zoco_overview.py --daemon &
+xmodmap -e "pointer = 1 0 3" &
+/usr/local/bin/zoco-no-middle-paste &
