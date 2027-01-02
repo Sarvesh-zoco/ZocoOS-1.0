@@ -4,7 +4,7 @@ import sys, os, json, time, subprocess, threading, urllib.request
 os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QFrame, QLabel, QPushButton,
                              QToolButton, QTextEdit, QLineEdit, QHBoxLayout, QVBoxLayout,
-                             QMenu, QRubberBand, QSlider, QCalendarWidget, QFileDialog, QCheckBox)
+                             QMenu, QRubberBand, QSlider, QCalendarWidget, QFileDialog, QCheckBox, QListWidget, QListWidgetItem)
 from PyQt6.QtCore import Qt, QTimer, QSize
 from PyQt6.QtGui import QPixmap, QIcon, QKeySequence, QShortcut
 
@@ -148,18 +148,18 @@ class ZocoDesktop(QMainWindow):
         bl = QHBoxLayout(self.bar); bl.setContentsMargins(12, 0, 12, 0); bl.setSpacing(8)
         self.act_b = QPushButton("Activities"); self.act_b.setStyleSheet("QPushButton{color:#f3f4f6;font-weight:bold;border:none;padding:4px 10px;border-radius:8px;}QPushButton:hover{background:#1e293b;}")
         self.act_b.clicked.connect(lambda: subprocess.Popen(["python3", "/home/sarvam/ZocoOS-UI/zoco_overview.py"]))
-        apps_b = QPushButton("📱 App Library"); apps_b.setStyleSheet("background:#1e2330;color:#c084fc;border-radius:10px;padding:3px 9px;font-weight:bold;"); apps_b.clicked.connect(lambda: (self.ios_lib.rebuild(), self.ios_lib.setVisible(not self.ios_lib.isVisible()), self.ios_lib.raise_()))
+        apps_b = QPushButton("📱 App Library"); apps_b.setStyleSheet("background:#1e2330;color:#c084fc;border-radius:10px;padding:3px 9px;font-weight:bold;"); apps_b.clicked.connect(lambda: self.toggle_top_pop(self.ios_lib, 0, 40, 365, QApplication.primaryScreen().geometry().height()-44, self.ios_lib.rebuild))
         lock_b = QPushButton("🔒"); lock_b.setStyleSheet("background:#1e2330;color:#fbbf24;border-radius:10px;padding:3px 8px;font-weight:bold;"); lock_b.clicked.connect(self.lock_os)
         self.zen_b = QPushButton("👁 Zen: OFF"); self.zen_b.setStyleSheet("background:#1a1f2c;color:#c084fc;border:1px solid #a855f7;border-radius:10px;padding:3px 9px;font-size:11px;font-weight:bold;")
         self.zen_b.clicked.connect(self.toggle_zen)
         self.clk = QPushButton(); self.clk.setStyleSheet("background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:12px;padding:2px 14px;font-weight:bold;font-size:12px;")
-        self.clk.clicked.connect(lambda: (self.cal_pop.setVisible(not self.cal_pop.isVisible()), self.cal_pop.raise_()))
+        self.clk.clicked.connect(lambda: self.toggle_top_pop(self.cal_pop, (QApplication.primaryScreen().geometry().width()-360)//2, 42, 360, 340))
         self.hud_lbl = QLabel(f"{get_zoco_battery_str()}  •  Chennai"); self.hud_lbl.setStyleSheet("color:#94a3b8;font-size:11px;font-weight:bold;border:none;")
         self.ram = QLabel(); self.ram.setStyleSheet("color:#9ca3af;font-size:11px;font-weight:bold;border:none;")
         self.bat_pill = QLabel(); bt, bs = get_futuristic_bat_style(); self.bat_pill.setText(bt); self.bat_pill.setStyleSheet(bs)
-        wg_b = QPushButton("🧩 Widgets"); wg_b.setStyleSheet("background:#1a1f2c;color:#34d399;border:1px solid #10b981;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:bold;"); wg_b.clicked.connect(lambda: (self.wg_pop.setVisible(not self.wg_pop.isVisible()), self.wg_pop.raise_()))
+        wg_b = QPushButton("🧩 Widgets"); wg_b.setStyleSheet("background:#1a1f2c;color:#34d399;border:1px solid #10b981;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:bold;"); wg_b.clicked.connect(lambda: self.toggle_top_pop(self.wg_pop, QApplication.primaryScreen().geometry().width()-315, 42, 290, 360))
         cc_b = QPushButton("🎛 Control"); cc_b.setStyleSheet("background:#1a1f2c;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:bold;")
-        cc_b.clicked.connect(lambda: (self.cc.setVisible(not self.cc.isVisible()), self.cc.raise_()))
+        cc_b.clicked.connect(lambda: self.toggle_top_pop(self.cc, QApplication.primaryScreen().geometry().width()-285, 42, 270, 330))
         pwr = QPushButton("⏻"); pwr.setStyleSheet("background:#2a1218;color:#fca5a5;border:1px solid #ef4444;border-radius:8px;padding:3px 9px;font-weight:bold;")
         pwr.clicked.connect(self.show_power_menu)
         bl.addWidget(self.act_b); bl.addWidget(apps_b); bl.addWidget(lock_b); bl.addWidget(self.zen_b);
@@ -173,9 +173,9 @@ class ZocoDesktop(QMainWindow):
         self.switch_ws(0)
         bl.addStretch(); self.clk.setParent(self.bar); sw = QApplication.primaryScreen().geometry().width(); self.clk.setGeometry((sw - 176) // 2, 3, 176, 26); self.clk.raise_()
         wifi_b = QPushButton("📶 Wi-Fi"); wifi_b.setStyleSheet("background:#1a1f2c;color:#34d399;border:1px solid #10b981;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:bold;")
-        wifi_b.clicked.connect(lambda: subprocess.Popen(f"python3 {UI}/zoco_settings_qt.py Wi-Fi", shell=True))
+        wifi_b.clicked.connect(lambda: self.toggle_top_pop(self.wifi_pop, QApplication.primaryScreen().geometry().width()-395, 42, 310, 340, self.scan_mini_wifi))
         notif_b = QPushButton("🔔"); notif_b.setStyleSheet("background:#1a1f2c;color:#fbbf24;border:1px solid #f59e0b;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:bold;")
-        notif_b.clicked.connect(lambda: (self.notif_pop.setVisible(not self.notif_pop.isVisible()), self.notif_pop.raise_()))
+        notif_b.clicked.connect(lambda: self.toggle_top_pop(self.notif_pop, QApplication.primaryScreen().geometry().width()-345, 42, 300, 260))
         bl.addWidget(self.ram); bl.addWidget(self.bat_pill); bl.addWidget(wifi_b); bl.addWidget(notif_b); bl.addWidget(wg_b); bl.addWidget(cc_b); bl.addWidget(pwr)
 
 
@@ -286,10 +286,25 @@ class ZocoDesktop(QMainWindow):
 
         self.ios_lib = IOSAppLibrary(self.cv, self.apps, get_icon, self.run_cmd, self.save_all); self.ios_lib.hide()
 
+        self.wifi_pop = QFrame(None); self.wifi_pop.hide()
+        self.wifi_pop.setStyleSheet("QFrame{background:rgba(15,23,42,0.98);border:1px solid #10b981;border-radius:16px;color:#f8fafc;}QListWidget{background:#0b1120;border:1px solid #1e293b;border-radius:10px;padding:4px;font-size:12px;}QListWidget::item{padding:7px;border-radius:6px;}QListWidget::item:selected{background:#059669;color:white;}")
+        mwl = QVBoxLayout(self.wifi_pop); mwl.setContentsMargins(12,10,12,10); mwl.setSpacing(8)
+        mwh = QHBoxLayout(); mwt = QLabel("📶 Wi-Fi Networks"); mwt.setStyleSheet("color:#34d399;font-weight:bold;font-size:13px;border:none;background:transparent;")
+        mwr = QPushButton("🔄"); mwr.setFixedSize(30,26); mwr.setStyleSheet("background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:7px;font-weight:bold;"); mwr.clicked.connect(self.scan_mini_wifi)
+        mwh.addWidget(mwt); mwh.addStretch(); mwh.addWidget(mwr); mwl.addLayout(mwh)
+        self.mw_list = QListWidget(); self.mw_list.itemClicked.connect(self.on_mini_wifi_sel); mwl.addWidget(self.mw_list, 1)
+        mwp = QHBoxLayout()
+        self.mw_pw = QLineEdit(); self.mw_pw.setEchoMode(QLineEdit.EchoMode.Password); self.mw_pw.setPlaceholderText("Select network..."); self.mw_pw.setStyleSheet("background:#1e293b;color:white;border:1px solid #334155;border-radius:8px;padding:6px;font-size:12px;")
+        mwe = QPushButton("👁"); mwe.setFixedSize(32,28); mwe.setStyleSheet("background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;"); mwe.clicked.connect(lambda: (self.mw_pw.setEchoMode(QLineEdit.EchoMode.Normal if self.mw_pw.echoMode()==QLineEdit.EchoMode.Password else QLineEdit.EchoMode.Password), mwe.setText("🙈" if self.mw_pw.echoMode()==QLineEdit.EchoMode.Normal else "👁")))
+        mwc = QPushButton("Connect"); mwc.setStyleSheet("background:#059669;color:white;border:none;border-radius:8px;padding:6px 10px;font-weight:bold;font-size:11px;"); mwc.clicked.connect(self.conn_mini_wifi)
+        mwp.addWidget(self.mw_pw, 1); mwp.addWidget(mwe); mwp.addWidget(mwc); mwl.addLayout(mwp)
+        mwf = QPushButton("📱 Share QR & Full Wi-Fi Settings"); mwf.setStyleSheet("background:#1e293b;color:#c084fc;border:1px solid #a855f7;border-radius:8px;padding:6px;font-weight:bold;font-size:11px;"); mwf.clicked.connect(lambda: (self.wifi_pop.hide(), subprocess.Popen(f"python3 {UI}/zoco_settings_qt.py Wi-Fi", shell=True)))
+        mwl.addWidget(mwf)
+
         top_f = Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.BypassWindowManagerHint
-        for pop in (self.notif_pop, self.cal_pop, self.wg_pop, self.cc, self.ios_lib):
+        for pop in (self.notif_pop, self.cal_pop, self.wg_pop, self.cc, self.ios_lib, self.wifi_pop):
             pop.setParent(None)
-            pop.setWindowFlags(top_f)
+            pop.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
             pop.hide()
         self.init_desktop_selection(); self.upd_wx(); QTimer.singleShot(1500, lambda: subprocess.Popen("pkill -x xbindkeys 2>/dev/null; xbindkeys -f $HOME/.xbindkeysrc &", shell=True)); QTimer.singleShot(1200, lambda: subprocess.Popen("xmodmap -e 'clear mod4' -e 'add mod4 = Super_L Super_R' 2>/dev/null; pkill -x xcape 2>/dev/null; xcape -t 350 -e 'Super_L=F12;Super_R=F12' &", shell=True)); t = QTimer(self); t.timeout.connect(self.tick); t.start(1000); self.tick()
 
@@ -471,6 +486,55 @@ class ZocoDesktop(QMainWindow):
             return True
         return super().eventFilter(obj, ev)
 
+
+    def toggle_top_pop(self, target, x, y, w, h, on_open=None):
+        for p in (self.notif_pop, self.cal_pop, self.wg_pop, self.cc, self.ios_lib, self.wifi_pop):
+            if p is not target and p.isVisible():
+                p.hide()
+        if target.isVisible():
+            target.hide()
+            return
+        if on_open:
+            on_open()
+        target.setFixedSize(w, h)
+        target.move(x, y)
+        target.show(); target.raise_(); target.activateWindow()
+        QTimer.singleShot(40, lambda: subprocess.Popen(["wmctrl", "-i", "-r", hex(int(target.winId())), "-b", "add,above"]))
+
+    def scan_mini_wifi(self):
+        self.mw_list.clear()
+        subprocess.run(["nmcli", "device", "wifi", "rescan"], stderr=subprocess.DEVNULL)
+        raw = subprocess.getoutput("nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list 2>/dev/null")
+        seen = set()
+        for line in raw.splitlines():
+            p = line.split(":")
+            if len(p) < 4: continue
+            in_u, ssid, sig = p[0], p[1].strip(), p[2]
+            if not ssid or ssid in seen: continue
+            seen.add(ssid)
+            it = QListWidgetItem(f"{"✔ " if in_u=="*" else "📶 "}{ssid}  ({sig}%)")
+            it.setData(Qt.ItemDataRole.UserRole, ssid)
+            self.mw_list.addItem(it)
+
+    def on_mini_wifi_sel(self, it):
+        ssid = it.data(Qt.ItemDataRole.UserRole)
+        if not ssid: return
+        pw = subprocess.getoutput(f"nmcli -s -g 802-11-wireless-security.psk connection show "{ssid}" 2>/dev/null").strip()
+        if not pw or "Error:" in pw:
+            pw = subprocess.getoutput(f"sudo nmcli -s -g 802-11-wireless-security.psk connection show "{ssid}" 2>/dev/null").strip()
+        self.mw_pw.setText("" if "Error:" in pw else pw)
+        self.mw_pw.setPlaceholderText(f"Password for {ssid}...")
+
+    def conn_mini_wifi(self):
+        it = self.mw_list.currentItem()
+        ssid = it.data(Qt.ItemDataRole.UserRole) if it else ""
+        if not ssid: return
+        pw = self.mw_pw.text().strip()
+        subprocess.run(["sudo", "nmcli", "connection", "delete", ssid], stderr=subprocess.DEVNULL)
+        cmd = ["sudo", "nmcli", "device", "wifi", "connect", ssid] + (["password", pw] if pw else [])
+        if subprocess.run(cmd).returncode == 0:
+            subprocess.run(["sudo", "nmcli", "connection", "modify", ssid, "connection.autoconnect", "yes", "802-11-wireless-security.psk-flags", "0"], stderr=subprocess.DEVNULL)
+            self.scan_mini_wifi()
 
     def confirm_power_action(self, title, desc, accent, cmd_fn):
         if getattr(self, "_cfm_box", None):
