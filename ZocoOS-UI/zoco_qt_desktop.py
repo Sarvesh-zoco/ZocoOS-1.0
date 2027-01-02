@@ -472,7 +472,7 @@ class ZocoDesktop(QMainWindow):
 
     def confirm_power_action(self, title, desc, accent, cmd_fn):
         from PyQt6.QtWidgets import QDialog
-        dlg=QDialog(self)
+        dlg=QDialog(None)
         dlg.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.BypassWindowManagerHint)
         dlg.setFixedSize(360, 195)
         sw,sh=QApplication.primaryScreen().geometry().width(), QApplication.primaryScreen().geometry().height()
@@ -492,7 +492,7 @@ class ZocoDesktop(QMainWindow):
         from PyQt6.QtWidgets import QDialog
         if getattr(self, "_pwr_dlg", None) and self._pwr_dlg.isVisible(): self._pwr_dlg.hide(); return
         sw=QApplication.primaryScreen().geometry().width()
-        dlg=QDialog(self)
+        dlg=QDialog(None)
         dlg.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.BypassWindowManagerHint)
         dlg.setGeometry(sw-275, 42, 260, 235)
         dlg.setStyleSheet("QDialog{background:rgba(15,23,42,0.97);border:1px solid #38bdf8;border-radius:16px;color:#f8fafc;}")
