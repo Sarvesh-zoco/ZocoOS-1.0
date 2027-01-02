@@ -14,9 +14,9 @@ def run_action(act):
     elif act == "mic_mute":
         subprocess.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
     elif act == "bri_up":
-        subprocess.run(["brightnessctl", "set", "+5%"])
+        subprocess.run(["sudo", "brightnessctl", "set", "+5%"])
     elif act == "bri_down":
-        subprocess.run(["brightnessctl", "set", "5%-"])
+        subprocess.run(["sudo", "brightnessctl", "set", "5%-"])
 
     if act in ("vol_up", "vol_down", "vol_mute"):
         out = subprocess.getoutput("wpctl get-volume @DEFAULT_AUDIO_SINK@")
@@ -28,8 +28,8 @@ def run_action(act):
         muted = "[MUTED]" in out
         return ("🎙️", "Mic Muted" if muted else "Mic Active", 0 if muted else 100, "#f87171" if muted else "#c084fc")
     else:
-        cur = int(subprocess.getoutput("brightnessctl get").strip() or 0)
-        mx = int(subprocess.getoutput("brightnessctl max").strip() or 100)
+        cur = int(subprocess.getoutput("sudo brightnessctl get").strip() or 0)
+        mx = int(subprocess.getoutput("sudo brightnessctl max").strip() or 100)
         pct = max(1, min(100, int(round((cur / max(1, mx)) * 100))))
         return ("☀️", f"{pct}%", pct, "#34d399")
 
