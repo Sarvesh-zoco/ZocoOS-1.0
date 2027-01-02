@@ -501,9 +501,9 @@ class ZocoDesktop(QMainWindow):
         hdr=QLabel("⏻  ZocoOS Power & Session"); hdr.setStyleSheet("color:#38bdf8;font-weight:bold;font-size:13px;border:none;background:transparent;"); vl.addWidget(hdr)
         opts=[
             ("🔒  Lock Screen", "#fbbf24", lambda: (dlg.accept(), self.lock_os())),
-            ("🔄  Restart System", "#38bdf8", lambda: (dlg.accept(), self.confirm_power_action("🔄 Restart ZocoOS?", "All open windows will close and your laptop will reboot.", "#38bdf8", lambda: subprocess.Popen(["systemctl", "reboot"])))),
-            ("⏻  Shut Down", "#f87171", lambda: (dlg.accept(), self.confirm_power_action("⏻ Shut Down ZocoOS?", "All unsaved work will be closed before powering off.", "#f87171", lambda: subprocess.Popen(["systemctl", "poweroff"])))),
-            ("👤  Switch User / Sign Out", "#c084fc", lambda: (dlg.accept(), self.confirm_power_action("👤 Switch User / Sign Out?", "Return to the ZocoOS RGB Neural Identity Gateway?", "#c084fc", lambda: subprocess.Popen('sudo sed -i "s|^autologin-user=.*|autologin-user=zoco-gate|; s|^user-session=.*|user-session=zoco-gateway|" /etc/lightdm/lightdm.conf && sudo systemctl restart lightdm', shell=True)))),
+            ("🔄  Restart System", "#38bdf8", lambda: (dlg.close(), QTimer.singleShot(60, lambda: self.confirm_power_action("🔄 Restart ZocoOS?", "All open windows will close and your laptop will reboot.", "#38bdf8", lambda: subprocess.Popen(["systemctl", "reboot"]))))),
+            ("⏻  Shut Down", "#f87171", lambda: (dlg.close(), QTimer.singleShot(60, lambda: self.confirm_power_action("⏻ Shut Down ZocoOS?", "All unsaved work will be closed before powering off.", "#f87171", lambda: subprocess.Popen(["systemctl", "poweroff"]))))),
+            ("👤  Switch User / Sign Out", "#c084fc", lambda: (dlg.close(), QTimer.singleShot(60, lambda: self.confirm_power_action("👤 Switch User / Sign Out?", "Return to the ZocoOS RGB Neural Identity Gateway?", "#c084fc", lambda: subprocess.Popen('sudo sed -i "s|^autologin-user=.*|autologin-user=zoco-gate|; s|^user-session=.*|user-session=zoco-gateway|" /etc/lightdm/lightdm.conf && sudo systemctl restart lightdm', shell=True))))),
         ]
         for lbl, col, fn in opts:
             b=QPushButton(lbl); b.setStyleSheet(f"QPushButton{{background:#1e293b;color:{col};border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:8px 12px;text-align:left;font-weight:bold;font-size:12px;}}QPushButton:hover{{border:1px solid {col};background:#263348;}}"); b.clicked.connect(fn); vl.addWidget(b)
