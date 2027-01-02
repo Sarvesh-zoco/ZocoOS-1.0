@@ -519,9 +519,9 @@ class ZocoDesktop(QMainWindow):
     def on_mini_wifi_sel(self, it):
         ssid = it.data(Qt.ItemDataRole.UserRole)
         if not ssid: return
-        pw = subprocess.getoutput(f"nmcli -s -g 802-11-wireless-security.psk connection show "{ssid}" 2>/dev/null").strip()
+        pw = subprocess.getoutput(f"nmcli -s -g 802-11-wireless-security.psk connection show '{ssid}' 2>/dev/null").strip()
         if not pw or "Error:" in pw:
-            pw = subprocess.getoutput(f"sudo nmcli -s -g 802-11-wireless-security.psk connection show "{ssid}" 2>/dev/null").strip()
+            pw = subprocess.getoutput(f"sudo nmcli -s -g 802-11-wireless-security.psk connection show '{ssid}' 2>/dev/null").strip()
         self.mw_pw.setText("" if "Error:" in pw else pw)
         self.mw_pw.setPlaceholderText(f"Password for {ssid}...")
 
