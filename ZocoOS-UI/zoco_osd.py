@@ -17,6 +17,21 @@ def run_action(act):
         subprocess.run(["sudo", "brightnessctl", "set", "+5%"])
     elif act == "bri_down":
         subprocess.run(["sudo", "brightnessctl", "set", "5%-"])
+    elif act == "airplane":
+        st = subprocess.getoutput("nmcli radio all").splitlines()
+        is_on = any("enabled" in l for l in st[1:])
+        subprocess.run(["nmcli", "radio", "all", "off" if is_on else "on"])
+        return ("✈️" if is_on else "📶", "Airplane ON" if is_on else "Wireless ON", 0 if is_on else 100, "#f59e0b" if is_on else "#34d399")
+    elif act == "display":
+        subprocess.run(["xrandr", "--auto"])
+        subprocess.Popen(["python3", os.path.expanduser("~/ZocoOS-UI/zoco_settings_qt.py"), "Display"])
+        return ("🖥️", "Display Synced", 100, "#38bdf8")
+    elif act == "bluetooth":
+        subprocess.Popen(["python3", os.path.expanduser("~/ZocoOS-UI/zoco_settings_qt.py"), "Bluetooth"])
+        return ("ᛒ", "Bluetooth", 100, "#60a5fa")
+    elif act == "settings":
+        subprocess.Popen(["python3", os.path.expanduser("~/ZocoOS-UI/zoco_settings_qt.py")])
+        return ("⚙️", "Zoco Settings", 100, "#c084fc")
 
     if act in ("vol_up", "vol_down", "vol_mute"):
         out = subprocess.getoutput("wpctl get-volume @DEFAULT_AUDIO_SINK@")
@@ -39,16 +54,15 @@ if __name__ == "__main__":
     app = QApplication(sys.argv)
     w = QWidget()
     w.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.BypassWindowManagerHint | Qt.WindowType.Tool)
-    w.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, False)
-    w.setFixedSize(290, 52)
+    w.setFixedSize(310, 52)
     sw, sh = app.primaryScreen().geometry().width(), app.primaryScreen().geometry().height()
-    w.move((sw - 290) // 2, sh - 115)
+    w.move((sw - 310) // 2, sh - 115)
     w.setStyleSheet(f"QWidget{{background:rgba(15,23,42,0.96);border:1.5px solid {col};border-radius:16px;color:#f8fafc;}}")
     lay = QHBoxLayout(w); lay.setContentsMargins(14, 8, 14, 8); lay.setSpacing(10)
     ic_l = QLabel(icon); ic_l.setStyleSheet("font-size:18px;border:none;background:transparent;")
     bar = QProgressBar(); bar.setRange(0, 100); bar.setValue(pct); bar.setTextVisible(False); bar.setFixedHeight(8)
     bar.setStyleSheet(f"QProgressBar{{background:#1e293b;border:none;border-radius:4px;}}QProgressBar::chunk{{background:{col};border-radius:4px;}}")
-    tx_l = QLabel(txt); tx_l.setStyleSheet(f"color:{col};font-weight:bold;font-size:12px;border:none;background:transparent;min-width:52px;")
+    tx_l = QLabel(txt); tx_l.setStyleSheet(f"color:{col};font-weight:bold;font-size:12px;border:none;background:transparent;min-width:85px;")
     tx_l.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
     lay.addWidget(ic_l); lay.addWidget(bar, 1); lay.addWidget(tx_l)
     w.show(); w.raise_()

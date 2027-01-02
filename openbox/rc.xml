@@ -326,17 +326,22 @@
   <keybind key="A-Print"><action name="Execute"><command>/usr/local/bin/zoco-shot win</command></action></keybind>
   <keybind key="W-S-s"><action name="Execute"><command>/usr/local/bin/zoco-shot area</command></action></keybind>
   
-  <!-- ThinkPad Hardware Media, Volume & Brightness F-Keys with Bottom OSD -->
+  <!-- ThinkPad Hardware Media, Volume, Brightness, Display & Airplane F-Keys -->
   <keybind key="XF86AudioRaiseVolume"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py vol_up</command></action></keybind>
   <keybind key="XF86AudioLowerVolume"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py vol_down</command></action></keybind>
   <keybind key="XF86AudioMute"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py vol_mute</command></action></keybind>
   <keybind key="XF86AudioMicMute"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py mic_mute</command></action></keybind>
+  <keybind key="F20"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py mic_mute</command></action></keybind>
   <keybind key="XF86MonBrightnessUp"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py bri_up</command></action></keybind>
   <keybind key="XF86MonBrightnessDown"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py bri_down</command></action></keybind>
+  <keybind key="XF86Display"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py display</command></action></keybind>
+  <keybind key="XF86WLAN"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py airplane</command></action></keybind>
+  <keybind key="XF86RFKill"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py airplane</command></action></keybind>
+  <keybind key="XF86Tools"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py settings</command></action></keybind>
+  <keybind key="XF86Bluetooth"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py bluetooth</command></action></keybind>
   <keybind key="XF86AudioPlay"><action name="Execute"><command>playerctl play-pause</command></action></keybind>
   <keybind key="XF86AudioNext"><action name="Execute"><command>playerctl next</command></action></keybind>
   <keybind key="XF86AudioPrev"><action name="Execute"><command>playerctl previous</command></action></keybind>
-  <keybind key="F20"><action name="Execute"><command>python3 ~/ZocoOS-UI/zoco_osd.py mic_mute</command></action></keybind>
 </keyboard>
 
 <mouse>
