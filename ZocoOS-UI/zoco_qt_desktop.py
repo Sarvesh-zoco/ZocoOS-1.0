@@ -473,7 +473,7 @@ class ZocoDesktop(QMainWindow):
     def confirm_power_action(self, title, desc, accent, cmd_fn):
         from PyQt6.QtWidgets import QDialog
         dlg=QDialog(None)
-        dlg.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.BypassWindowManagerHint)
+        dlg.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
         dlg.setFixedSize(360, 195)
         sw,sh=QApplication.primaryScreen().geometry().width(), QApplication.primaryScreen().geometry().height()
         dlg.move((sw-360)//2, (sh-195)//2)
@@ -486,6 +486,7 @@ class ZocoDesktop(QMainWindow):
         yes_b=QPushButton("Confirm"); yes_b.setStyleSheet(f"background:{accent};color:#090b10;border:none;border-radius:10px;padding:8px 18px;font-weight:bold;"); yes_b.clicked.connect(dlg.accept)
         row.addWidget(no_b); row.addWidget(yes_b)
         vl.addWidget(t); vl.addWidget(d); vl.addLayout(row)
+        dlg.raise_(); dlg.activateWindow()
         if dlg.exec()==QDialog.DialogCode.Accepted: cmd_fn()
 
     def show_power_menu(self):
@@ -493,7 +494,7 @@ class ZocoDesktop(QMainWindow):
         if getattr(self, "_pwr_dlg", None) and self._pwr_dlg.isVisible(): self._pwr_dlg.hide(); return
         sw=QApplication.primaryScreen().geometry().width()
         dlg=QDialog(None)
-        dlg.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.BypassWindowManagerHint)
+        dlg.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
         dlg.setGeometry(sw-275, 42, 260, 235)
         dlg.setStyleSheet("QDialog{background:rgba(15,23,42,0.97);border:1px solid #38bdf8;border-radius:16px;color:#f8fafc;}")
         vl=QVBoxLayout(dlg); vl.setContentsMargins(14,12,14,12); vl.setSpacing(8)
