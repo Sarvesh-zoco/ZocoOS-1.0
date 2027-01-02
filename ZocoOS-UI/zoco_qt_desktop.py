@@ -499,7 +499,7 @@ class ZocoDesktop(QMainWindow):
         sw = QApplication.primaryScreen().geometry().width()
         box = QFrame(None)
         box.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
-        box.setGeometry(sw - 275, 42, 260, 235)
+        box.setFixedSize(250, 225); box.move(sw - 265, 40)
         box.setStyleSheet("QFrame{background:rgba(15,23,42,0.98);border:1px solid #38bdf8;border-radius:16px;color:#f8fafc;}")
         vl = QVBoxLayout(box); vl.setContentsMargins(14, 12, 14, 12); vl.setSpacing(8)
         hdr = QLabel("⏻  ZocoOS Power & Session"); hdr.setStyleSheet("color:#38bdf8;font-weight:bold;font-size:13px;border:none;background:transparent;"); vl.addWidget(hdr)
