@@ -471,43 +471,49 @@ class ZocoDesktop(QMainWindow):
 
 
     def confirm_power_action(self, title, desc, accent, cmd_fn):
-        from PyQt6.QtWidgets import QDialog
-        dlg=QDialog(None)
-        dlg.setWindowFlags(Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint)
-        dlg.setFixedSize(360, 195)
-        sw,sh=QApplication.primaryScreen().geometry().width(), QApplication.primaryScreen().geometry().height()
-        dlg.move((sw-360)//2, (sh-195)//2)
-        dlg.setStyleSheet(f"QDialog{{background:rgba(15,23,42,0.97);border:2px solid {accent};border-radius:18px;color:#f8fafc;}}")
-        vl=QVBoxLayout(dlg); vl.setContentsMargins(20,18,20,18); vl.setSpacing(10)
-        t=QLabel(title); t.setAlignment(Qt.AlignmentFlag.AlignCenter); t.setStyleSheet(f"color:{accent};font-size:16px;font-weight:bold;border:none;background:transparent;")
-        d=QLabel(desc); d.setWordWrap(True); d.setAlignment(Qt.AlignmentFlag.AlignCenter); d.setStyleSheet("color:#cbd5e1;font-size:12px;border:none;background:transparent;")
-        row=QHBoxLayout(); row.setSpacing(12)
-        no_b=QPushButton("Cancel"); no_b.setStyleSheet("background:#1e293b;color:#cbd5e1;border:1px solid #475569;border-radius:10px;padding:8px 16px;font-weight:bold;"); no_b.clicked.connect(dlg.reject)
-        yes_b=QPushButton("Confirm"); yes_b.setStyleSheet(f"background:{accent};color:#090b10;border:none;border-radius:10px;padding:8px 18px;font-weight:bold;"); yes_b.clicked.connect(dlg.accept)
+        if getattr(self, "_cfm_box", None):
+            self._cfm_box.close()
+        box = QFrame(None)
+        box.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
+        box.setFixedSize(360, 195)
+        sw, sh = QApplication.primaryScreen().geometry().width(), QApplication.primaryScreen().geometry().height()
+        box.move((sw - 360) // 2, (sh - 195) // 2)
+        box.setStyleSheet(f"QFrame{{background:rgba(15,23,42,0.98);border:2px solid {accent};border-radius:18px;color:#f8fafc;}}")
+        vl = QVBoxLayout(box); vl.setContentsMargins(20, 18, 20, 18); vl.setSpacing(10)
+        t = QLabel(title); t.setAlignment(Qt.AlignmentFlag.AlignCenter); t.setStyleSheet(f"color:{accent};font-size:16px;font-weight:bold;border:none;background:transparent;")
+        d = QLabel(desc); d.setWordWrap(True); d.setAlignment(Qt.AlignmentFlag.AlignCenter); d.setStyleSheet("color:#cbd5e1;font-size:12px;border:none;background:transparent;")
+        row = QHBoxLayout(); row.setSpacing(12)
+        no_b = QPushButton("Cancel"); no_b.setStyleSheet("background:#1e293b;color:#cbd5e1;border:1px solid #475569;border-radius:10px;padding:8px 16px;font-weight:bold;")
+        no_b.clicked.connect(box.close)
+        yes_b = QPushButton("Confirm"); yes_b.setStyleSheet(f"background:{accent};color:#090b10;border:none;border-radius:10px;padding:8px 18px;font-weight:bold;")
+        yes_b.clicked.connect(lambda: (box.close(), cmd_fn()))
         row.addWidget(no_b); row.addWidget(yes_b)
         vl.addWidget(t); vl.addWidget(d); vl.addLayout(row)
-        dlg.raise_(); dlg.activateWindow()
-        if dlg.exec()==QDialog.DialogCode.Accepted: cmd_fn()
+        self._cfm_box = box
+        box.show(); box.raise_(); box.activateWindow()
+        QTimer.singleShot(40, lambda: subprocess.Popen(["wmctrl", "-i", "-r", hex(int(box.winId())), "-b", "add,above"]))
 
     def show_power_menu(self):
-        from PyQt6.QtWidgets import QDialog
-        if getattr(self, "_pwr_dlg", None) and self._pwr_dlg.isVisible(): self._pwr_dlg.hide(); return
-        sw=QApplication.primaryScreen().geometry().width()
-        dlg=QDialog(None)
-        dlg.setWindowFlags(Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint)
-        dlg.setGeometry(sw-275, 42, 260, 235)
-        dlg.setStyleSheet("QDialog{background:rgba(15,23,42,0.97);border:1px solid #38bdf8;border-radius:16px;color:#f8fafc;}")
-        vl=QVBoxLayout(dlg); vl.setContentsMargins(14,12,14,12); vl.setSpacing(8)
-        hdr=QLabel("⏻  ZocoOS Power & Session"); hdr.setStyleSheet("color:#38bdf8;font-weight:bold;font-size:13px;border:none;background:transparent;"); vl.addWidget(hdr)
-        opts=[
-            ("🔒  Lock Screen", "#fbbf24", lambda: (dlg.accept(), self.lock_os())),
-            ("🔄  Restart System", "#38bdf8", lambda: (dlg.close(), QTimer.singleShot(60, lambda: self.confirm_power_action("🔄 Restart ZocoOS?", "All open windows will close and your laptop will reboot.", "#38bdf8", lambda: subprocess.Popen(["systemctl", "reboot"]))))),
-            ("⏻  Shut Down", "#f87171", lambda: (dlg.close(), QTimer.singleShot(60, lambda: self.confirm_power_action("⏻ Shut Down ZocoOS?", "All unsaved work will be closed before powering off.", "#f87171", lambda: subprocess.Popen(["systemctl", "poweroff"]))))),
-            ("👤  Switch User / Sign Out", "#c084fc", lambda: (dlg.close(), QTimer.singleShot(60, lambda: self.confirm_power_action("👤 Switch User / Sign Out?", "Return to the ZocoOS RGB Neural Identity Gateway?", "#c084fc", lambda: subprocess.Popen('sudo sed -i "s|^autologin-user=.*|autologin-user=zoco-gate|; s|^user-session=.*|user-session=zoco-gateway|" /etc/lightdm/lightdm.conf && sudo systemctl restart lightdm', shell=True))))),
+        if getattr(self, "_pwr_box", None) and self._pwr_box.isVisible():
+            self._pwr_box.close(); return
+        sw = QApplication.primaryScreen().geometry().width()
+        box = QFrame(None)
+        box.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
+        box.setGeometry(sw - 275, 42, 260, 235)
+        box.setStyleSheet("QFrame{background:rgba(15,23,42,0.98);border:1px solid #38bdf8;border-radius:16px;color:#f8fafc;}")
+        vl = QVBoxLayout(box); vl.setContentsMargins(14, 12, 14, 12); vl.setSpacing(8)
+        hdr = QLabel("⏻  ZocoOS Power & Session"); hdr.setStyleSheet("color:#38bdf8;font-weight:bold;font-size:13px;border:none;background:transparent;"); vl.addWidget(hdr)
+        opts = [
+            ("🔒  Lock Screen", "#fbbf24", lambda: (box.close(), self.lock_os())),
+            ("🔄  Restart System", "#38bdf8", lambda: (box.close(), self.confirm_power_action("🔄 Restart ZocoOS?", "All open windows will close and your laptop will reboot.", "#38bdf8", lambda: subprocess.Popen(["systemctl", "reboot"])))),
+            ("⏻  Shut Down", "#f87171", lambda: (box.close(), self.confirm_power_action("⏻ Shut Down ZocoOS?", "All unsaved work will be closed before powering off.", "#f87171", lambda: subprocess.Popen(["systemctl", "poweroff"])))),
+            ("👤  Switch User / Sign Out", "#c084fc", lambda: (box.close(), self.confirm_power_action("👤 Switch User / Sign Out?", "Return to the ZocoOS RGB Neural Identity Gateway?", "#c084fc", lambda: subprocess.Popen('sudo sed -i "s|^autologin-user=.*|autologin-user=zoco-gate|; s|^user-session=.*|user-session=zoco-gateway|" /etc/lightdm/lightdm.conf && sudo systemctl restart lightdm', shell=True)))),
         ]
         for lbl, col, fn in opts:
-            b=QPushButton(lbl); b.setStyleSheet(f"QPushButton{{background:#1e293b;color:{col};border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:8px 12px;text-align:left;font-weight:bold;font-size:12px;}}QPushButton:hover{{border:1px solid {col};background:#263348;}}"); b.clicked.connect(fn); vl.addWidget(b)
-        self._pwr_dlg=dlg; dlg.show(); dlg.raise_()
+            b = QPushButton(lbl); b.setStyleSheet(f"QPushButton{{background:#1e293b;color:{col};border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:8px 12px;text-align:left;font-weight:bold;font-size:12px;}}QPushButton:hover{{border:1px solid {col};background:#263348;}}"); b.clicked.connect(fn); vl.addWidget(b)
+        self._pwr_box = box
+        box.show(); box.raise_(); box.activateWindow()
+        QTimer.singleShot(40, lambda: subprocess.Popen(["wmctrl", "-i", "-r", hex(int(box.winId())), "-b", "add,above"]))
 
 if __name__ == "__main__":
     app = QApplication(sys.argv); w = ZocoDesktop(); w.setGeometry(app.primaryScreen().geometry()); w.showNormal(); sys.exit(app.exec())
