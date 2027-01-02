@@ -18,6 +18,17 @@
   * **Zoco Office (`zoco_word_pro.py`, `zoco_excel_pro.py`, `zoco_ppt_pro.py`):** Native document, spreadsheet, and presentation editors.
   * **Zoco Teams (`zoco_teams_pro.py`) & ZocoOS AI (`zoco_ai_panel.py`):** Integrated collaboration workspace and AI assistant with offline templates plus optional Gemini / Ollama support.
 
+### Quick Start & Default Credentials
+
+1. **Clone & Install (No GitHub Password Required):**
+   ```bash
+   git clone https://github.com
+   cd ZocoOS-1.0
+   chmod +x install.sh && sudo ./install.sh
+   ```
+2. **System Login Password:** At the **360° RGB Neural Identity Gateway**, log in with **your own Linux user password** created on your machine.
+3. **ZocoOS Lock Screen PIN (`🔒`):** Enter **`1234`** and press `Enter` to unlock the desktop overlay.
+
 ### Author
 **Sarvesh Mahadevan** — Chennai, India
 
