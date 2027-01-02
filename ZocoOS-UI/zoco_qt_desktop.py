@@ -4,7 +4,7 @@ import sys, os, json, time, subprocess, threading, urllib.request
 os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QFrame, QLabel, QPushButton,
                              QToolButton, QTextEdit, QLineEdit, QHBoxLayout, QVBoxLayout,
-                             QMenu, QSlider, QCalendarWidget, QFileDialog, QCheckBox)
+                             QMenu, QRubberBand, QSlider, QCalendarWidget, QFileDialog, QCheckBox)
 from PyQt6.QtCore import Qt, QTimer, QSize
 from PyQt6.QtGui import QPixmap, QIcon, QKeySequence, QShortcut
 
@@ -268,7 +268,7 @@ class ZocoDesktop(QMainWindow):
         cb_tiles.toggled.connect(lambda v: [t.setVisible(v) for t in self.tiles]); wgl.addWidget(cb_tiles)
 
         self.ios_lib = IOSAppLibrary(self.cv, self.apps, get_icon, self.run_cmd, self.save_all); self.ios_lib.hide()
-        self.upd_wx(); QTimer.singleShot(1500, lambda: subprocess.Popen("pkill -x xbindkeys 2>/dev/null; xbindkeys -f $HOME/.xbindkeysrc &", shell=True)); QTimer.singleShot(1200, lambda: subprocess.Popen("xmodmap -e 'clear mod4' -e 'add mod4 = Super_L Super_R' 2>/dev/null; pkill -x xcape 2>/dev/null; xcape -t 350 -e 'Super_L=F12;Super_R=F12' &", shell=True)); t = QTimer(self); t.timeout.connect(self.tick); t.start(1000); self.tick()
+        self.init_desktop_selection(); self.upd_wx(); QTimer.singleShot(1500, lambda: subprocess.Popen("pkill -x xbindkeys 2>/dev/null; xbindkeys -f $HOME/.xbindkeysrc &", shell=True)); QTimer.singleShot(1200, lambda: subprocess.Popen("xmodmap -e 'clear mod4' -e 'add mod4 = Super_L Super_R' 2>/dev/null; pkill -x xcape 2>/dev/null; xcape -t 350 -e 'Super_L=F12;Super_R=F12' &", shell=True)); t = QTimer(self); t.timeout.connect(self.tick); t.start(1000); self.tick()
 
     def resizeEvent(self, e):
         w, h = self.width(), self.height()
@@ -396,6 +396,44 @@ class ZocoDesktop(QMainWindow):
     def save_all(self):
         json.dump(self.apps, open(os.path.join(UI, "apps.json"), "w"), indent=2)
         if hasattr(self, "note"): json.dump({"note_pos": [self.note.x(), self.note.y()]}, open(STATE, "w"))
+
+
+    def init_desktop_selection(self):
+        self._sel_origin=None
+        self._rb=QRubberBand(QRubberBand.Shape.Rectangle, self.cv)
+        self._rb.setStyleSheet("QRubberBand{background-color:rgba(56,189,248,0.22);border:1px solid #38bdf8;border-radius:6px;}")
+        self.cv.installEventFilter(self)
+
+    def eventFilter(self, obj, ev):
+        from PyQt6.QtCore import QEvent, QRect
+        if obj is getattr(self, "cv", None):
+            t=ev.type()
+            if t==QEvent.Type.MouseButtonPress and ev.button()==Qt.MouseButton.LeftButton:
+                p=ev.position().toPoint()
+                child=self.cv.childAt(p)
+                if child is None or child is getattr(self, "bg", None):
+                    self._sel_origin=p
+                    self._rb.setGeometry(QRect(p, p))
+                    self._rb.show()
+                    for pop in ("ios_lib", "wg_pop", "cc", "cal_pop", "notif_pop"):
+                        o=getattr(self, pop, None)
+                        if o is not None: o.hide()
+                    for tile in self.cv.findChildren(DragTile):
+                        col=tile.item.get("color", "#38bdf8")
+                        tile.setStyleSheet(f"QToolButton{{background:rgba(24,24,27,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:16px;color:#f8fafc;font-size:11px;font-weight:bold;padding:6px;}}QToolButton:hover{{background:rgba(30,41,59,0.92);border:1px solid {col};}}")
+            elif t==QEvent.Type.MouseMove and self._sel_origin is not None:
+                r=QRect(self._sel_origin, ev.position().toPoint()).normalized()
+                self._rb.setGeometry(r)
+                for tile in self.cv.findChildren(DragTile):
+                    col=tile.item.get("color", "#38bdf8")
+                    if r.intersects(tile.geometry()):
+                        tile.setStyleSheet(f"QToolButton{{background:rgba(37,99,235,0.45);border:2px solid #38bdf8;border-radius:16px;color:#ffffff;font-size:11px;font-weight:bold;padding:6px;}}")
+                    else:
+                        tile.setStyleSheet(f"QToolButton{{background:rgba(24,24,27,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:16px;color:#f8fafc;font-size:11px;font-weight:bold;padding:6px;}}QToolButton:hover{{background:rgba(30,41,59,0.92);border:1px solid {col};}}")
+            elif t==QEvent.Type.MouseButtonRelease and ev.button()==Qt.MouseButton.LeftButton and self._sel_origin is not None:
+                self._sel_origin=None
+                self._rb.hide()
+        return super().eventFilter(obj, ev)
 
     def show_power_menu(self):
         m = QMenu(self); m.setStyleSheet("QMenu{background:#151923;color:white;border:1px solid #f87171;border-radius:10px;padding:6px;font-weight:bold;}")
