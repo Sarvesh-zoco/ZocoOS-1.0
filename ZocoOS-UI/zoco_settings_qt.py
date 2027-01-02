@@ -125,6 +125,7 @@ class ZocoSettingsHub(QWidget):
             row.setStyleSheet("background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:7px 12px;font-size:12px;")
             al.addWidget(row)
         al.addStretch()
+        gh_btn = QPushButton("🚀 Sync ZocoOS 1.0 to GitHub"); gh_btn.setStyleSheet("background:#1e293b;color:#34d399;border:1px solid #10b981;border-radius:10px;padding:9px 14px;font-weight:bold;"); gh_btn.clicked.connect(lambda: (self.stat.setText("Syncing..."), QApplication.processEvents(), ok:=sync_zocoos_github(), self.stat.setText("✔ GitHub Synced" if ok[0] else "⚠ Sync Failed"), QMessageBox.information(self, "GitHub Sync", ok[1] or "Synced!"))); al.addWidget(gh_btn)
         self.tabs.addTab(a_pg, "💻 About PC")
 
         root.addWidget(self.tabs, 1)
@@ -250,6 +251,27 @@ class ZocoSettingsHub(QWidget):
         mac = it.data(Qt.ItemDataRole.UserRole) if it else None
         if mac: subprocess.run(["bluetoothctl", "disconnect", mac], stderr=subprocess.DEVNULL)
         self.list_bt()
+
+
+def sync_zocoos_github(commit_msg="Sync ZocoOS 1.0 update"):
+    import shutil, glob
+    sd=os.path.expanduser("~/ZocoOS-1.0-Sync")
+    u,r="Sarvesh-zoco","ZocoOS-1.0"
+    if not os.path.isdir(os.path.join(sd,".git")): subprocess.run(["git","clone",f"https://github.com{u}/{r}.git",sd])
+    subprocess.run(["git","-C",sd,"pull","--rebase","origin","main"])
+    ud=os.path.join(sd,"ZocoOS-UI"); os.makedirs(ud,exist_ok=True)
+    [shutil.copy2(f,ud) for f in glob.glob(os.path.expanduser("~/ZocoOS-UI/*.py"))]
+    af=os.path.expanduser("~/ZocoOS-UI/apps.json")
+    if os.path.exists(af): shutil.copy2(af,ud)
+    idst=os.path.join(ud,"icons"); os.makedirs(idst,exist_ok=True)
+    [shutil.copy2(i,idst) for i in glob.glob(os.path.expanduser("~/ZocoOS-UI/icons/*")) if os.path.isfile(i)]
+    [os.remove(x) for p in ("*.bak*","ai_key.txt","notes.txt","clipboard_history.json","desktop_state.json","notif_settings.json") for x in glob.glob(os.path.join(ud,p))]
+    subprocess.run(["git","-C",sd,"add","-A"])
+    if subprocess.run(["git","-C",sd,"diff","--cached","--quiet"]).returncode!=0:
+        subprocess.run(["git","-C",sd,"commit","-m",commit_msg])
+        r2=subprocess.run(["git","-C",sd,"push","origin","main"],capture_output=True,text=True)
+        return r2.returncode==0, (r2.stdout or r2.stderr).strip()
+    return True, "Already up to date"
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
