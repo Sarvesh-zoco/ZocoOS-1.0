@@ -398,41 +398,46 @@ class ZocoDesktop(QMainWindow):
         if hasattr(self, "note"): json.dump({"note_pos": [self.note.x(), self.note.y()]}, open(STATE, "w"))
 
 
+
     def init_desktop_selection(self):
         self._sel_origin=None
         self._rb=QRubberBand(QRubberBand.Shape.Rectangle, self.cv)
-        self._rb.setStyleSheet("QRubberBand{background-color:rgba(56,189,248,0.22);border:1px solid #38bdf8;border-radius:6px;}")
-        self.cv.installEventFilter(self)
+        self._rb.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self._rb.setStyleSheet("QRubberBand{background-color:rgba(56,189,248,0.22);border:1.5px solid #38bdf8;border-radius:6px;}")
+        self.bg.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        QApplication.instance().installEventFilter(self)
 
     def eventFilter(self, obj, ev):
         from PyQt6.QtCore import QEvent, QRect
-        if obj is getattr(self, "cv", None):
-            t=ev.type()
-            if t==QEvent.Type.MouseButtonPress and ev.button()==Qt.MouseButton.LeftButton:
-                p=ev.position().toPoint()
+        t=ev.type()
+        if t==QEvent.Type.MouseButtonPress and ev.button()==Qt.MouseButton.LeftButton:
+            gp=ev.globalPosition().toPoint()
+            p=self.cv.mapFromGlobal(gp)
+            if self.cv.rect().contains(p):
                 child=self.cv.childAt(p)
                 if child is None or child is getattr(self, "bg", None):
                     self._sel_origin=p
                     self._rb.setGeometry(QRect(p, p))
-                    self._rb.show()
+                    self._rb.show(); self._rb.raise_()
                     for pop in ("ios_lib", "wg_pop", "cc", "cal_pop", "notif_pop"):
                         o=getattr(self, pop, None)
                         if o is not None: o.hide()
                     for tile in self.cv.findChildren(DragTile):
                         col=tile.item.get("color", "#38bdf8")
                         tile.setStyleSheet(f"QToolButton{{background:rgba(24,24,27,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:16px;color:#f8fafc;font-size:11px;font-weight:bold;padding:6px;}}QToolButton:hover{{background:rgba(30,41,59,0.92);border:1px solid {col};}}")
-            elif t==QEvent.Type.MouseMove and self._sel_origin is not None:
-                r=QRect(self._sel_origin, ev.position().toPoint()).normalized()
-                self._rb.setGeometry(r)
-                for tile in self.cv.findChildren(DragTile):
-                    col=tile.item.get("color", "#38bdf8")
-                    if r.intersects(tile.geometry()):
-                        tile.setStyleSheet(f"QToolButton{{background:rgba(37,99,235,0.45);border:2px solid #38bdf8;border-radius:16px;color:#ffffff;font-size:11px;font-weight:bold;padding:6px;}}")
-                    else:
-                        tile.setStyleSheet(f"QToolButton{{background:rgba(24,24,27,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:16px;color:#f8fafc;font-size:11px;font-weight:bold;padding:6px;}}QToolButton:hover{{background:rgba(30,41,59,0.92);border:1px solid {col};}}")
-            elif t==QEvent.Type.MouseButtonRelease and ev.button()==Qt.MouseButton.LeftButton and self._sel_origin is not None:
-                self._sel_origin=None
-                self._rb.hide()
+        elif t==QEvent.Type.MouseMove and getattr(self, "_sel_origin", None) is not None:
+            p=self.cv.mapFromGlobal(ev.globalPosition().toPoint())
+            r=QRect(self._sel_origin, p).normalized()
+            self._rb.setGeometry(r); self._rb.raise_()
+            for tile in self.cv.findChildren(DragTile):
+                col=tile.item.get("color", "#38bdf8")
+                if r.intersects(tile.geometry()):
+                    tile.setStyleSheet(f"QToolButton{{background:rgba(37,99,235,0.48);border:2px solid #38bdf8;border-radius:16px;color:#ffffff;font-size:11px;font-weight:bold;padding:6px;}}")
+                else:
+                    tile.setStyleSheet(f"QToolButton{{background:rgba(24,24,27,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:16px;color:#f8fafc;font-size:11px;font-weight:bold;padding:6px;}}QToolButton:hover{{background:rgba(30,41,59,0.92);border:1px solid {col};}}")
+        elif t==QEvent.Type.MouseButtonRelease and ev.button()==Qt.MouseButton.LeftButton and getattr(self, "_sel_origin", None) is not None:
+            self._sel_origin=None
+            self._rb.hide()
         return super().eventFilter(obj, ev)
 
     def show_power_menu(self):
