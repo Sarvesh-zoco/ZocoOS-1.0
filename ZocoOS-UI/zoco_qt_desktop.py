@@ -431,6 +431,8 @@ class ZocoDesktop(QMainWindow):
         QApplication.instance().installEventFilter(self)
 
     def eventFilter(self, obj, ev):
+        if obj is not getattr(self, "cv", None) and obj is not getattr(self, "bg", None):
+            return super().eventFilter(obj, ev)
         from PyQt6.QtCore import QEvent, QRect
         t=ev.type()
         if t==QEvent.Type.MouseButtonPress and ev.button()==Qt.MouseButton.LeftButton:
@@ -484,9 +486,9 @@ class ZocoDesktop(QMainWindow):
         d = QLabel(desc); d.setWordWrap(True); d.setAlignment(Qt.AlignmentFlag.AlignCenter); d.setStyleSheet("color:#cbd5e1;font-size:12px;border:none;background:transparent;")
         row = QHBoxLayout(); row.setSpacing(12)
         no_b = QPushButton("Cancel"); no_b.setStyleSheet("background:#1e293b;color:#cbd5e1;border:1px solid #475569;border-radius:10px;padding:8px 16px;font-weight:bold;")
-        no_b.clicked.connect(box.close)
+        no_b.clicked.connect(lambda: (box.hide(), box.deleteLater()))
         yes_b = QPushButton("Confirm"); yes_b.setStyleSheet(f"background:{accent};color:#090b10;border:none;border-radius:10px;padding:8px 18px;font-weight:bold;")
-        yes_b.clicked.connect(lambda: (box.close(), cmd_fn()))
+        yes_b.clicked.connect(lambda: (box.hide(), box.deleteLater(), cmd_fn()))
         row.addWidget(no_b); row.addWidget(yes_b)
         vl.addWidget(t); vl.addWidget(d); vl.addLayout(row)
         self._cfm_box = box
