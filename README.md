@@ -5,7 +5,7 @@
 
 ### Desktop Showcase
 
-![ZocoOS GNU/Linux 1.0 Desktop Showcase](screenshots/zocoos_showcase.png)
+![ZocoOS GNU/Linux 1.0 Desktop](screenshots/zocoos_desktop.png)
 
 ### Key Features
 * **360° RGB Neural Identity Gateway (`zoco-gateway/`):** Custom LightDM greeter with circular user avatars, live RGB aura controls, custom wallpapers, and multi-user management.
