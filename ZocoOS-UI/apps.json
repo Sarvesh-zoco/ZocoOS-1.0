@@ -35,7 +35,7 @@
     "name": "Chrome",
     "icon": " (O)\nChrome",
     "color": "#60a5fa",
-    "cmd": "google-chrome",
+    "cmd": "google-chrome --password-store=basic",
     "gx": 0,
     "gy": 3
   },
@@ -88,5 +88,21 @@
     "name": "Zoco Paint",
     "cmd": "python3 /home/sarvam/ZocoOS-UI/zoco_paint.py",
     "icon": "/home/sarvam/ZocoOS-UI/icons/Zoco Paint.png"
+  },
+  {
+    "name": "WhatsApp",
+    "icon": "WhatsApp",
+    "color": "#25D366",
+    "cmd": "/home/sarvam/.local/bin/zoco-whatsapp",
+    "gx": 3,
+    "gy": 1
+  },
+  {
+    "name": "Instagram",
+    "icon": "Instagram",
+    "color": "#e1306c",
+    "cmd": "/home/sarvam/.local/bin/zoco-instagram",
+    "gx": 1,
+    "gy": 3
   }
 ]

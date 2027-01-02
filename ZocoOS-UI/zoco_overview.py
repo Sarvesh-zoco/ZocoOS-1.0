@@ -47,7 +47,7 @@ class ZocoOverviewDaemon(QWidget):
         self.anim_grp.addAnimation(self.anim_op)
         self.anim_grp.addAnimation(self.anim_geo)
 
-        root = QVBoxLayout(self); root.setContentsMargins(0, 18, 0, 22); root.setSpacing(14)
+        root = QVBoxLayout(self); root.setContentsMargins(0, 50, 0, 22); root.setSpacing(14)
 
         self.search = QLineEdit(); self.search.setObjectName("OvSearch")
         self.search.setFixedWidth(380); self.search.setPlaceholderText("🔍  Type to search...")
@@ -69,7 +69,6 @@ class ZocoOverviewDaemon(QWidget):
             ("Files", f"python3 {BASE}/zoco_apps_qt.py files"),
             ("Zoco Photos", f"python3 {BASE}/zoco_photos.py"),
             ("Chrome", "/usr/local/bin/google-chrome"),
-            ("Zoco Teams", f"python3 {BASE}/zoco_teams_pro.py"),
             ("Zoco Word", f"python3 {BASE}/zoco_word_pro.py"),
             ("Zoco Settings", f"python3 {BASE}/zoco_settings_qt.py Wi-Fi"),
             ("ZocoOS AI", f"python3 {BASE}/zoco_ai_panel.py"),
