@@ -473,7 +473,7 @@ class ZocoDesktop(QMainWindow):
     def confirm_power_action(self, title, desc, accent, cmd_fn):
         from PyQt6.QtWidgets import QDialog
         dlg=QDialog(None)
-        dlg.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
+        dlg.setWindowFlags(Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint)
         dlg.setFixedSize(360, 195)
         sw,sh=QApplication.primaryScreen().geometry().width(), QApplication.primaryScreen().geometry().height()
         dlg.move((sw-360)//2, (sh-195)//2)
@@ -494,7 +494,7 @@ class ZocoDesktop(QMainWindow):
         if getattr(self, "_pwr_dlg", None) and self._pwr_dlg.isVisible(): self._pwr_dlg.hide(); return
         sw=QApplication.primaryScreen().geometry().width()
         dlg=QDialog(None)
-        dlg.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
+        dlg.setWindowFlags(Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint)
         dlg.setGeometry(sw-275, 42, 260, 235)
         dlg.setStyleSheet("QDialog{background:rgba(15,23,42,0.97);border:1px solid #38bdf8;border-radius:16px;color:#f8fafc;}")
         vl=QVBoxLayout(dlg); vl.setContentsMargins(14,12,14,12); vl.setSpacing(8)
