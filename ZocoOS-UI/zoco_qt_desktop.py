@@ -75,6 +75,23 @@ def get_icon(name):
             if os.path.isfile(cp): return QIcon(cp)
     return QIcon.fromTheme("applications-system")
 
+
+class SelectionOverlay(QWidget):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
+        self.setGeometry(parent.rect())
+        self.sel_rect=None
+        self.hide()
+    def paintEvent(self, e):
+        if self.sel_rect and not self.sel_rect.isNull():
+            from PyQt6.QtGui import QPainter, QColor, QPen
+            p=QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.setBrush(QColor(56, 189, 248, 52))
+            p.setPen(QPen(QColor(56, 189, 248, 235), 2))
+            p.drawRoundedRect(self.sel_rect, 8, 8)
+
 class DragTile(QToolButton):
     def __init__(self, item, parent):
         super().__init__(parent); self.item, self.drag_pos, self.moved = item, None, False
@@ -399,12 +416,12 @@ class ZocoDesktop(QMainWindow):
 
 
 
+
     def init_desktop_selection(self):
         self._sel_origin=None
-        self._rb=QRubberBand(QRubberBand.Shape.Rectangle, self.cv)
-        self._rb.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        self._rb.setStyleSheet("QRubberBand{background-color:rgba(56,189,248,0.22);border:1.5px solid #38bdf8;border-radius:6px;}")
+        self._rb=SelectionOverlay(self.cv)
         self.bg.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.cv.setMouseTracking(True)
         QApplication.instance().installEventFilter(self)
 
     def eventFilter(self, obj, ev):
@@ -417,27 +434,33 @@ class ZocoDesktop(QMainWindow):
                 child=self.cv.childAt(p)
                 if child is None or child is getattr(self, "bg", None):
                     self._sel_origin=p
-                    self._rb.setGeometry(QRect(p, p))
-                    self._rb.show(); self._rb.raise_()
+                    self._rb.setGeometry(self.cv.rect())
+                    self._rb.sel_rect=QRect(p, p)
+                    self._rb.show(); self._rb.raise_(); self._rb.update()
+                    self.cv.grabMouse()
                     for pop in ("ios_lib", "wg_pop", "cc", "cal_pop", "notif_pop"):
                         o=getattr(self, pop, None)
                         if o is not None: o.hide()
                     for tile in self.cv.findChildren(DragTile):
                         col=tile.item.get("color", "#38bdf8")
                         tile.setStyleSheet(f"QToolButton{{background:rgba(24,24,27,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:16px;color:#f8fafc;font-size:11px;font-weight:bold;padding:6px;}}QToolButton:hover{{background:rgba(30,41,59,0.92);border:1px solid {col};}}")
+                    return True
         elif t==QEvent.Type.MouseMove and getattr(self, "_sel_origin", None) is not None:
             p=self.cv.mapFromGlobal(ev.globalPosition().toPoint())
             r=QRect(self._sel_origin, p).normalized()
-            self._rb.setGeometry(r); self._rb.raise_()
+            self._rb.sel_rect=r; self._rb.raise_(); self._rb.update()
             for tile in self.cv.findChildren(DragTile):
                 col=tile.item.get("color", "#38bdf8")
                 if r.intersects(tile.geometry()):
                     tile.setStyleSheet(f"QToolButton{{background:rgba(37,99,235,0.48);border:2px solid #38bdf8;border-radius:16px;color:#ffffff;font-size:11px;font-weight:bold;padding:6px;}}")
                 else:
                     tile.setStyleSheet(f"QToolButton{{background:rgba(24,24,27,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:16px;color:#f8fafc;font-size:11px;font-weight:bold;padding:6px;}}QToolButton:hover{{background:rgba(30,41,59,0.92);border:1px solid {col};}}")
+            return True
         elif t==QEvent.Type.MouseButtonRelease and ev.button()==Qt.MouseButton.LeftButton and getattr(self, "_sel_origin", None) is not None:
             self._sel_origin=None
-            self._rb.hide()
+            self.cv.releaseMouse()
+            self._rb.sel_rect=None; self._rb.hide()
+            return True
         return super().eventFilter(obj, ev)
 
     def show_power_menu(self):
