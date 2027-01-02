@@ -512,7 +512,7 @@ class ZocoDesktop(QMainWindow):
             in_u, ssid, sig = p[0], p[1].strip(), p[2]
             if not ssid or ssid in seen: continue
             seen.add(ssid)
-            it = QListWidgetItem(f"{"✔ " if in_u=="*" else "📶 "}{ssid}  ({sig}%)")
+            it = QListWidgetItem(f"{'[CONNECTED] ' if in_u=='*' else '📶 '}{ssid}  ({sig}%)")
             it.setData(Qt.ItemDataRole.UserRole, ssid)
             self.mw_list.addItem(it)
 
