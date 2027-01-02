@@ -2,6 +2,11 @@
 
 **ZocoOS GNU/Linux 1.0** is a lightweight (~11 GB installed), distraction-free Linux distribution powered by the Linux kernel and designed from the ground up for students and developers.
 
+
+### Desktop Showcase
+
+
+
 ### Key Features
 * **360° RGB Neural Identity Gateway (`zoco-gateway/`):** Custom LightDM greeter with circular user avatars, live RGB aura controls, custom wallpapers, and multi-user management.
 * **Custom PyQt6 + Openbox Desktop Shell (`ZocoOS-UI/`):**
